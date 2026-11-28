@@ -190,6 +190,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python -m unittest discover -s database/tests -p 'test_service_snapshot.py' -v
           createdb myocontrol_review_ci
           TEST_DATABASE_URL='postgresql://thesis_test:test-only@localhost:5432/myocontrol_review_ci' \
             python database/review_database.py

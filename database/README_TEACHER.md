@@ -107,6 +107,15 @@ The gateway implements Argon2id verification, scoped session expiry/revocation, 
 
 Migrations are the authoritative upgrade path. The generated `service_schema.sql` is an alternative clean-database snapshot, not a script to execute over existing tables. Apply [service roles](service_roles.sql) afterwards with an owner/review administrator. Migration ledger rows in the snapshot let the normal migrator verify and skip already represented revisions.
 
+Regenerate it from a migrated review database with PostgreSQL 18+ client tools:
+
+```sh
+TEST_DATABASE_URL='postgresql://review-admin@localhost/myocontrol_review_export' python database/export_service_schema.py
+python -m unittest discover -s database/tests -p 'test_service_snapshot.py' -v
+```
+
+The exporter includes only schema DDL and migration ledger entries, omits ownership and grants, and normalizes ledger timestamps. It does not copy account or research rows. The restoring administrator owns the objects; `service_roles.sql` provisions application permissions afterwards. A development account such as `workflow_review` is not required on the destination server.
+
 Existing Data/ML/Recognition API tests remain separate regressions, as do the original Alembic/SQL tests. CI runs both the previous paths and the new review runner. Successful database tests do not establish completed cloud deployment, Electron distribution, personalisation implementation or recognition quality on measured data.
 
 For the normal application deployment, use [database README](README.md). For backup/restore scope and limitations, see [restore guide](../deploy/RESTORE.md). Stop only the isolated review container when finished; no production database reset is required.

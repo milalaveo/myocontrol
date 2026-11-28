@@ -1,5 +1,15 @@
 # ML Experiments Service
 
+## Publication integration tests
+
+`ML_DATABASE_URL` supplies a local PostgreSQL connection with `CREATEDB` permission.
+The publication suite creates a uniquely named `myocontrol_review_publications_*`
+database, applies every ML migration and overrides the API database dependency.
+It never migrates or writes into the database named in the connection URL. Cleanup
+disposes its connections and drops only the database created by that suite, including
+after a test failure. Remote hosts are rejected. Other ML integration suites still
+require their configured disposable database to be migrated before running.
+
 API reference: [versioned OpenAPI JSON](ml_experiments/openapi.json), [Getting Started and integration tutorials](../../api/README.md). The gateway serves the complete client contract at `/docs`, `/redoc` and `/openapi.json`. CI validates stored specifications and all body examples.
 
 

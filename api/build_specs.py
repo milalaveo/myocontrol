@@ -641,7 +641,7 @@ def main():
             if not path.exists() or path.read_text(encoding="utf-8") != content:
                 changed.append(str(path.relative_to(ROOT)))
         else:
-            path.write_text(content, encoding="utf-8")
+            path.write_text(content, encoding="utf-8", newline="\n")
         print(
             f"Validated {path.relative_to(ROOT)}: {count} operations, schemas and examples",
             flush=True,

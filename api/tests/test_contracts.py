@@ -1,7 +1,10 @@
 import importlib
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
@@ -22,6 +25,28 @@ class ApiContractTests(unittest.TestCase):
             with self.subTest(path=str(path)):
                 self.assertGreater(validate_contract(spec), 0)
                 self.assertEqual(spec, json.loads(path.read_text(encoding="utf-8")))
+                self.assertNotIn(b"\r\n", path.read_bytes())
+
+    def test_generation_needs_no_services_or_repository_working_directory(self):
+        environment = {
+            **os.environ,
+            "DATA_DATABASE_URL": "postgresql://unused.invalid/data",
+            "ML_DATABASE_URL": "postgresql://unused.invalid/ml",
+            "RECOGNITION_DATABASE_URL": "postgresql://unused.invalid/recognition",
+            "IDENTITY_DATABASE_URL": "postgresql://unused.invalid/identity",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            for seed in ("1", "42"):
+                with self.subTest(hash_seed=seed):
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / "api/build_specs.py"), "--check"],
+                        cwd=directory,
+                        env={**environment, "PYTHONHASHSEED": seed},
+                        capture_output=True,
+                        text=True,
+                        timeout=60,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_public_security_and_concrete_routes_match_the_gateway_boundaries(self):
         paths = self.gateway["paths"]

@@ -48,6 +48,11 @@ Requests are capped at 2,000,000 bytes; source/replay pools and real-dataset sou
 
 With Python 3.12, install the application dependencies plus the documentation validators:
 
+The schema-generating FastAPI and Pydantic versions are pinned in
+`api/requirements.txt` as well as the service requirements. Generated JSON uses
+UTF-8 and LF on every platform. CI also checks generation from an unrelated
+working directory with unreachable database URLs and different Python hash seeds.
+
 ```powershell
 python -m pip install -r gateway/requirements.txt -r services/recognition/requirements.txt -r api/requirements.txt
 python api/build_specs.py --check

@@ -240,26 +240,75 @@ class PublicationContractTests(unittest.TestCase):
 
 @unittest.skipUnless(
     os.environ.get("ML_DATABASE_URL"),
-    "ML_DATABASE_URL must point to an isolated migrated review database",
+    "ML_DATABASE_URL must provide a local PostgreSQL connection with CREATEDB",
 )
 class ResearchPublicationIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from sqlalchemy import create_engine
+        from sqlalchemy.engine import make_url
+        from sqlalchemy.orm import sessionmaker
+
+        url = make_url(os.environ["ML_DATABASE_URL"])
+        if url.host not in {"localhost", "127.0.0.1", "::1"}:
+            raise RuntimeError("Publication tests require a local PostgreSQL server")
+        # Never migrate or write into the caller's database. Own the test DB and
+        # its complete lifecycle instead of requiring a particular external name.
+        name = "myocontrol_review_publications_" + uuid4().hex
+        admin = create_engine(url, isolation_level="AUTOCOMMIT")
+        cls.addClassCleanup(admin.dispose)
+        quoted = admin.dialect.identifier_preparer.quote(name)
+        with admin.connect() as connection:
+            connection.exec_driver_sql("CREATE DATABASE " + quoted)
+
+        def drop_owned_database():
+            with admin.connect() as connection:
+                connection.exec_driver_sql("DROP DATABASE " + quoted)
+
+        cls.addClassCleanup(drop_owned_database)
+        cls.engine = create_engine(url.set(database=name))
+        cls.addClassCleanup(cls.engine.dispose)
+        cls.sessions = sessionmaker(cls.engine, expire_on_commit=False)
+        migrations = Path(__file__).resolve().parents[1] / "migrations"
+        with cls.engine.begin() as connection:
+            # These are complete PostgreSQL scripts, including PL/pgSQL %ROWTYPE;
+            # execute without parameter interpolation or statement preparation.
+            with connection.connection.driver_connection.cursor() as cursor:
+                for migration in sorted(migrations.glob("*.sql")):
+                    cursor.execute(migration.read_text(encoding="utf-8"), prepare=False)
+
     def setUp(self):
         from sqlalchemy import text
-        from ml_experiments.db import session_factory
+        from ml_experiments.db import get_session
         from ml_experiments.main import app
 
-        with session_factory()() as session:
+        with self.sessions() as session:
             self.assertTrue(
                 session.execute(text("SELECT current_database()"))
                 .scalar_one()
                 .startswith("myocontrol_review_"),
                 "Publication integration tests require an isolated review database",
             )
+
+        def isolated_session():
+            with self.sessions() as session:
+                yield session
+
+        overrides = app.dependency_overrides.copy()
+        app.dependency_overrides[get_session] = isolated_session
+
+        def restore_overrides():
+            app.dependency_overrides.clear()
+            app.dependency_overrides.update(overrides)
+
+        self.addCleanup(restore_overrides)
         self.environment = patch.dict(
             os.environ, {"CLOUD_INTERNAL_KEY": "publication-test-only-" + "x" * 32}
         )
         self.environment.start()
+        self.addCleanup(self.environment.stop)
         self.client = TestClient(app)
+        self.addCleanup(self.client.close)
         self.owner, self.other, self.device = uuid4(), uuid4(), uuid4()
         self.headers = {
             "X-Cloud-Key": os.environ["CLOUD_INTERNAL_KEY"],
@@ -267,9 +316,14 @@ class ResearchPublicationIntegrationTests(unittest.TestCase):
             "X-Client-ID": str(self.device),
         }
 
-    def tearDown(self):
-        self.client.close()
-        self.environment.stop()
+    def test_uses_its_own_database_instead_of_the_configured_database(self):
+        from sqlalchemy import text
+        from sqlalchemy.engine import make_url
+
+        with self.sessions() as session:
+            actual = session.execute(text("SELECT current_database()")).scalar_one()
+        self.assertNotEqual(actual, make_url(os.environ["ML_DATABASE_URL"]).database)
+        self.assertTrue(actual.startswith("myocontrol_review_publications_"))
 
     def test_atomic_publication_idempotency_ownership_and_model_download(self):
         body = publication_fixture()

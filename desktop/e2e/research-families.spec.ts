@@ -188,6 +188,7 @@ test('continuous labels create derived repetitions with original sample coordina
       : { args: ['.'], env },
   )
   try {
+    await application.context().tracing.start({ screenshots: true, snapshots: true })
     const page = await application.firstWindow()
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
     await application.evaluate(({ dialog }, filePath) => {
@@ -197,9 +198,18 @@ test('continuous labels create derived repetitions with original sample coordina
       window.myocontrol.importRecording('continuous-participant'),
     )
     expect(original).not.toBeNull()
+    await page.setViewportSize({ width: 900, height: 680 })
     await page.getByRole('button', { name: 'Recordings', exact: true }).click()
     await page.getByRole('button', { name: 'Visualize', exact: true }).click()
-    await page.getByRole('button', { name: 'Create labelled repetitions', exact: true }).click()
+    const splitButton = page
+      .getByRole('dialog', { name: 'Recording visualization', exact: true })
+      .getByRole('button', { name: 'Create labelled repetitions', exact: true })
+    await expect(splitButton).toBeEnabled()
+    // Carbon scrolls the modal when focus changes. Let that finish before the
+    // pointer press so the button cannot move between mouse-down and mouse-up.
+    await splitButton.focus()
+    await expect(splitButton).toBeFocused()
+    await splitButton.click()
     await expect(
       page.getByText('3 labelled repetitions saved in Recordings.', { exact: false }),
     ).toBeVisible()
@@ -271,6 +281,16 @@ test('continuous labels create derived repetitions with original sample coordina
         ?.validation_scope,
     ).toBe('independent_session')
   } finally {
-    await application.close()
+    try {
+      await application
+        .context()
+        .tracing.stop(
+          test.info().status !== test.info().expectedStatus
+            ? { path: test.info().outputPath('electron-trace.zip') }
+            : undefined,
+        )
+    } finally {
+      await application.close()
+    }
   }
 })

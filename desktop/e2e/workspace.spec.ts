@@ -161,6 +161,7 @@ test('sensor selector rescans without fake ports and remembers the explicit choi
     await expect(page.getByLabel('Bluetooth serial port or manual address')).toHaveValue('COM254')
     await expect(page.getByLabel('Application updates')).toHaveCount(0)
     await expect(page.getByLabel('Application version')).toHaveText(/MyoControl \d+\.\d+\.\d+/)
+    await page.setViewportSize({ width: 1100, height: 650 })
     // Exercise the real preload subscription without downloading or installing a package.
     await application.evaluate(({ BrowserWindow, ipcMain }) => {
       ipcMain.removeHandler('updates:install')
@@ -194,8 +195,18 @@ test('sensor selector rescans without fake ports and remembers the explicit choi
       })
     })
     await page.getByRole('button', { name: 'Recordings', exact: true }).click()
-    await expect(updates.getByRole('button', { name: 'Install update' })).toBeEnabled()
-    await updates.getByRole('button', { name: 'Install update' }).click()
+    const install = updates.getByRole('button', { name: 'Install update' })
+    await expect(install).toBeEnabled()
+    const navigation = page.getByRole('complementary', { name: 'Workspace navigation' })
+    await expect
+      .poll(() => navigation.evaluate((element) => element.scrollHeight > element.clientHeight))
+      .toBe(true)
+    // Tabbing into the expanded footer must scroll the fixed sidebar, including on short screens.
+    await navigation.getByRole('button', { name: 'Cloud sync', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(install).toBeFocused()
+    await expect(install).toBeInViewport({ ratio: 1 })
+    await install.click()
     await expect(updates).toContainText('Installing update')
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
   } finally {

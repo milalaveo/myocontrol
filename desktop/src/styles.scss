@@ -26,6 +26,11 @@ select {
   display: flex;
   flex-direction: column;
   padding-top: 24px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.navigation > * {
+  flex-shrink: 0;
 }
 .nav-label {
   padding: 0 24px 16px;

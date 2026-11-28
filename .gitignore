@@ -12,6 +12,7 @@ htmlcov/
 *.egg-info/
 build/
 dist/
+model/
 
 # Local configuration and tools
 .env

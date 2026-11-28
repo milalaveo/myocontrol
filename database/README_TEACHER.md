@@ -51,7 +51,7 @@ An existing disposable PostgreSQL 16+ instance can also be used. Create a databa
 
 The runner:
 
-- applies all 18 immutable service migrations and provisions isolated NOLOGIN roles;
+- applies all 27 immutable service migrations and provisions isolated NOLOGIN roles;
 - repeats migration application and checks that history does not change;
 - creates an additional uniquely named review database, installs the previous 13-migration service schema, inserts synthetic existing data, then upgrades and verifies preservation;
 - executes relational acceptance tests with positive and negative cases;
@@ -101,7 +101,7 @@ These views can be empty after rollback-based tests. They are live SQL projectio
 
 Within each service schema, PostgreSQL enforces declared FKs and constraints. UUID references to another service (operator, client, manifest, participant, subset, model or recording) are external references and must be validated/authorized through the owning API. Desktop users and remote workers do not receive PostgreSQL credentials.
 
-The gateway implements Argon2id password verification, opaque token generation, hashed session storage, expiry/revocation checks and owner-scoped registry reads. Other domain routes retain development Basic authentication; worker publication, desktop synchronization and offline grants still require application code. The database stores artifact-verification attestations, not file bytes. It cannot prove what arrays were passed to model fit or that real gestures/labels are correct. The current synthetic ingestion/split path is not a complete real-data identity solution; legacy checksums are not silently rewritten to assert new provenance.
+The gateway implements Argon2id verification, scoped session expiry/revocation, owner-scoped registry reads and authenticated publication of locally computed LDA/SVM/MLP research. Additive `data_protocol/0008` records original upload length for completeness checks; `ml_experiments/0008` stores immutable JSON research documents and exact idempotency receipts. Model JSON persists in PostgreSQL; signal samples remain in the artifact store. Remote workstation job coordination now uses scoped HTTP sessions and exclusive renewable leases. Offline grants still require application work. The database cannot prove which arrays were passed to model fitting or whether physical gesture labels are correct. Legacy checksums are not silently rewritten to assert new provenance.
 
 ## 8. DDL snapshot and regression checks
 

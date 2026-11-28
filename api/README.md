@@ -1,6 +1,6 @@
 # MyoControl API documentation
 
-This is the entry point for the API-documentation assessment. It covers the implemented operator/cloud APIs and the existing private development Data, ML and Recognition APIs. It includes operator-owned desktop recording synchronization. Remote general-training APIs and terminal desktop-session report synchronization remain outside the implemented contract.
+This is the entry point for the API-documentation assessment. It covers operator/cloud APIs and private development Data, ML and Recognition APIs. Cloud workflows include owned recording libraries, original annotation/session roundtrips, bounded previews/ranges, safe LDA/SVM/MLP publications, package downloads, immutable provenance and authenticated workstation job coordination. Terminal live/replay report synchronization remains outside this contract.
 
 ## Start here
 
@@ -15,12 +15,32 @@ All files use **OpenAPI 3.1.0 JSON** and contain typed models, operation descrip
 
 | Contract | Stored file | Coverage |
 | --- | --- | --- |
-| Public gateway | [gateway/openapi.json](../gateway/gateway/openapi.json) | 52 operations, including concrete bearer-authenticated cloud routes, Basic-authenticated development proxy routes, health and metrics. |
-| Data & Protocol | [data/openapi.json](../services/data_protocol/data_protocol/openapi.json) | 27 private service operations. |
-| ML Experiments | [ml/openapi.json](../services/ml_experiments/ml_experiments/openapi.json) | 10 private service operations, including internal owner-scoped registry access. |
+| Public gateway | [gateway/openapi.json](../gateway/gateway/openapi.json) | 69 operations, including concrete bearer-authenticated cloud routes, Basic-authenticated development proxy routes, health and metrics. |
+| Data & Protocol | [data/openapi.json](../services/data_protocol/data_protocol/openapi.json) | 31 private service operations. |
+| ML Experiments | [ml/openapi.json](../services/ml_experiments/ml_experiments/openapi.json) | 23 private service operations, including workstation coordination, publications, packages and provenance. |
 | Recognition | [recognition/openapi.json](../services/recognition/recognition/openapi.json) | 6 private service operations for development recording replay and operations. |
 
 The gateway document is the primary client specification. It expands proxy routes into their real operations and omits the internal ML registry routes that the Basic proxy blocks. Domain specifications describe the service-network interfaces and must not be interpreted as permission to expose their ports publicly. Cloud and private service operations overlap; the operation counts are not additive.
+
+## Local research publication
+
+Download a portable known source model through `GET /cloud/v1/models/{model_id}/package`. The server verifies the saved model/dataset hashes and returns canonical JSON attachment bytes with the full artifact, source-training run and original frozen dataset. Preserve the downloaded bytes (`Response.blob()` in a browser); parsing and re-encoding JSON in JavaScript can change `30.0` to `30` and invalidate artifact/pool hashes. Imported models and target-only/personalised models return `409`; their bare inference artifacts remain available from `/artifact`.
+
+The opt-in [real network acceptance](../services/ml_experiments/tests/network_acceptance.py) boots temporary Data/ML/gateway processes on unused loopback ports against an already migrated `TEST_DATABASE_URL`. It refuses non-loopback hosts or databases outside `myocontrol_review_*`. Run `python services/ml_experiments/tests/network_acceptance.py` with the local runtime/dependencies available. It verifies actual cookie/scoped-client authentication, Engine demo synchronization, original recording/annotation upload, browser registry reads, workstation source-job download/fitting/publication and revocation. It prints no credentials, stops its servers and disables its synthetic operator in `finally`. No device is required.
+
+Source jobs use `POST /cloud/v1/research-jobs` with a stable `submission_key`, source recording library keys, a classifier family, bounded family-specific parameters and a seed. Web operators and registered local clients may submit; only a registered `training_worker` may claim/renew/complete/fail. Claims are exclusive per job and renewable for 60 seconds. Expired leases produce immutable interrupted history; retries use a new submission key and `retry_of_id`. Completion validates one source-training run/model and atomically stores its publication receipt with the terminal job. The cloud never performs fitting. See the [workstation command](../services/ml_experiments/README.md).
+
+Recording upload completeness and session outcome are independent. The library exposes nullable `original_recording_status` (`completed` or `stopped`), declared once with the original total length and immutable across parts. Legacy missing status remains unknown; downloading every sample must not convert a stopped or unknown trial into a successfully completed calibration.
+
+The executor computes scores once. `POST /cloud/v1/research-publications` accepts a dependency-complete `myocontrol-research-v1` envelope containing frozen datasets, terminal runs, safe JSON LDA/SVM/MLP packages and supplied evaluation reports. The gateway requires a scoped desktop/training-worker client owned by a non-reviewer operator and supplies trusted identity headers internally. Model fitting and signal scoring never execute in this endpoint. The service verifies declared hashes, membership/feature compatibility and metric arithmetic against supplied confusion counts; those checks do not independently establish how the executor fitted a model or whether physical gesture labels are correct.
+
+Membership checks reject repeated member signal checksums, overlapping source intervals under the same recording or supplied original signal identity, source/target participant overlap, and fitting membership outside its permitted role. Raw recordings need not be uploaded with a research report; the server therefore validates the declared provenance without claiming independent verification of the underlying signals. Optional balanced accuracy, test-window counts and per-class scores must agree with the supplied confusion matrix as well.
+
+Publication is atomic and idempotent by operator/publication UUID and exact canonical payload digest. Dependencies such as a shared source model can be included again unchanged. Changed content under an existing identity returns `409`; interrupted uploads remain local and can retry. Server registry IDs are UUID5 namespaced by operator so bundled demo identities cannot collide between accounts. The receipt maps local IDs to their remote IDs. Failed/interrupted histories can publish without inventing a model or scores.
+
+Read the original receipt at `GET /cloud/v1/research-publications/{publication_id}`. Download canonical model JSON from `/cloud/v1/models/{model_id}/artifact`, its saved report from `/cloud/v1/models/{model_id}/report`, and the frozen membership snapshot from `/cloud/v1/datasets/{dataset_id}`. All reads check owner identity. Dataset responses retain the original snapshot separately from the remote ID so the declared checksum remains verifiable. Packages and reports do not contain credentials, arbitrary file paths or executable pickle/joblib objects.
+
+Requests are capped at 2,000,000 bytes; source/replay pools and real-dataset source fitting are not accepted through this initial JSON-LDA publication contract. SVM/MLP publication, general remote worker submission/claim/heartbeat, and live latency reports remain separate work.
 
 `/docs`, `/redoc` and `/openapi.json` are documentation infrastructure. `/metrics/` is operational text, not a research endpoint. Examples use synthetic UUIDs, digests and visibly non-live tokens/passwords. An empty operator registry is a valid response, not a failed installation.
 

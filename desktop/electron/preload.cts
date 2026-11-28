@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('myocontrol', {
   importRecording: (participantKey: string) => ipcRenderer.invoke('desktop:import', participantKey),
   importDemo: () => ipcRenderer.invoke('desktop:demo'),
   importModel: () => ipcRenderer.invoke('desktop:model'),
+  importResearchPackage: () => ipcRenderer.invoke('desktop:research-import'),
+  exportResearchPackage: (modelId: string) =>
+    ipcRenderer.invoke('desktop:research-export', modelId),
   exportRecording: (identifier: string) => ipcRenderer.invoke('desktop:export', identifier),
   restart: () => ipcRenderer.invoke('desktop:restart'),
   identity: () => ipcRenderer.invoke('cloud:identity'),

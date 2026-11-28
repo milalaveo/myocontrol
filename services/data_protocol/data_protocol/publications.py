@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from .annotations import OriginalAnnotations, validate_annotations
 from .db import get_session
 from .storage import read_signal, save_signal
 
@@ -49,11 +50,41 @@ class ClientRecordingCreate(BaseModel):
     original_signal_key: str = Field(min_length=1, max_length=120)
     original_sha256: str = Field(pattern="^[0-9a-f]{64}$")
     original_start_sample: int = Field(ge=0)
+    original_sample_count: int | None = Field(default=None, ge=1, le=100000000)
+    original_recording_status: Literal["completed", "stopped"] | None = None
+    original_annotations: OriginalAnnotations | None = None
     purpose: Literal["research", "calibration"] = "research"
     gesture_code: str | None = Field(default=None, pattern="^[A-Za-z0-9_-]{1,100}$")
 
     @model_validator(mode="after")
     def validate_recording(self):
+        if (
+            self.original_recording_status is not None
+            and self.original_sample_count is None
+        ):
+            raise ValueError(
+                "Original recording status requires its total sample count"
+            )
+        if (
+            self.original_sample_count is not None
+            and self.original_start_sample + len(self.samples)
+            > self.original_sample_count
+        ):
+            raise ValueError("Uploaded samples exceed the original recording length")
+        if self.original_annotations is not None:
+            if self.original_sample_count is None:
+                raise ValueError("Original annotations require total sample count")
+            validate_annotations(
+                self.original_annotations.model_dump(exclude_none=True),
+                self.original_sample_count,
+                self.original_signal_key,
+                self.participant_key,
+            )
+            if self.gesture_code is not None and any(
+                segment.gesture != self.gesture_code
+                for segment in self.original_annotations.segments
+            ):
+                raise ValueError("Whole-record gesture conflicts with original labels")
         if len(set(self.channel_map)) != len(self.channel_map) or any(
             c < 0 or c > 11 for c in self.channel_map
         ):
@@ -137,14 +168,35 @@ def publish(
 ):
     if owner["client"] is None:
         raise HTTPException(403, "Desktop client context required for publication")
+    # Keep the v1/v2 top-level default/null policy stable for existing receipts.
+    # New annotation optionals must preserve their actual wire presence: adding
+    # session:null would change the digest of a frozen v3 desktop outbox entry.
+    payload_body = body.model_dump(
+        mode="json",
+        exclude_none=False,
+        exclude={
+            key
+            for key in (
+                "original_sample_count",
+                "original_recording_status",
+                "original_annotations",
+            )
+            if getattr(body, key) is None
+        },
+    )
+    if body.original_annotations is not None:
+        payload_body["original_annotations"] = body.original_annotations.model_dump(
+            mode="json", exclude_unset=True
+        )
     payload = json.dumps(
-        body.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
+        payload_body, sort_keys=True, separators=(",", ":"), allow_nan=False
     )
     digest = hashlib.sha256(payload.encode()).hexdigest()
     values = {**owner, "local": body.local_recording_id}
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
+        {"key": str(owner["operator"]) + ":original:" + body.original_signal_key},
+    )
     session.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
         {"key": str(owner["operator"]) + ":" + str(body.local_recording_id)},
@@ -156,6 +208,119 @@ def publish(
                 409, "Local recording identity conflicts with a previous publication"
             )
         return dict(existing)
+    previous = (
+        session.execute(
+            text(
+                """SELECT p.*,r.sample_rate_hz FROM data_protocol.recording_provenance p
+        JOIN data_protocol.recordings r ON r.id=p.recording_id
+        WHERE p.operator_id=:operator AND p.original_signal_key=:signal LIMIT 1"""
+            ),
+            {**owner, "signal": body.original_signal_key},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if previous and any(
+        previous[key] != value
+        for key, value in {
+            "original_sha256": body.original_sha256,
+            "source_participant_key": body.participant_key,
+            "source_kind": body.source_kind,
+            "source_name": body.source_name,
+            "source_version": body.source_version,
+            "units": body.units,
+            "channel_map": body.channel_map,
+            "sample_rate_hz": body.sample_rate_hz,
+        }.items()
+    ):
+        raise HTTPException(
+            409, "Original recording identity conflicts with uploaded parts"
+        )
+    overlap = session.execute(
+        text("""SELECT 1 FROM data_protocol.recording_provenance
+        WHERE operator_id=:operator AND original_signal_key=:signal
+        AND original_start_sample < :end AND original_end_sample > :start LIMIT 1"""),
+        {
+            **owner,
+            "signal": body.original_signal_key,
+            "start": body.original_start_sample,
+            "end": body.original_start_sample + len(body.samples),
+        },
+    ).first()
+    if overlap:
+        raise HTTPException(409, "Recording part overlaps a previously uploaded part")
+    frozen_metadata = (
+        session.execute(
+            text(
+                """SELECT original_recording_status,original_annotations FROM data_protocol.client_recording_metadata
+        WHERE operator_id=:operator AND original_signal_key=:signal"""
+            ),
+            {**owner, "signal": body.original_signal_key},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    annotations = (
+        body.original_annotations.model_dump(exclude_none=True)
+        if body.original_annotations is not None
+        else None
+    )
+    if (
+        frozen_metadata is not None
+        and frozen_metadata["original_annotations"] != annotations
+    ) or (previous is not None and frozen_metadata is None and annotations is not None):
+        raise HTTPException(409, "Original annotations conflict with a previous upload")
+    if (
+        frozen_metadata is not None
+        and frozen_metadata["original_recording_status"]
+        != body.original_recording_status
+    ) or (
+        previous is not None
+        and frozen_metadata is None
+        and body.original_recording_status is not None
+    ):
+        raise HTTPException(
+            409, "Original recording status conflicts with a previous upload"
+        )
+    if body.original_sample_count is not None:
+        metadata_values = {
+            **owner,
+            "signal": body.original_signal_key,
+            "count": body.original_sample_count,
+            "status": body.original_recording_status,
+            "annotations": (
+                json.dumps(annotations, sort_keys=True, separators=(",", ":"))
+                if annotations is not None
+                else None
+            ),
+        }
+        session.execute(
+            text("""INSERT INTO data_protocol.client_recording_metadata
+            (operator_id,original_signal_key,original_sample_count,original_recording_status,original_annotations)
+            VALUES (:operator,:signal,:count,:status,CAST(:annotations AS jsonb))
+            ON CONFLICT DO NOTHING"""),
+            metadata_values,
+        )
+        metadata = (
+            session.execute(
+                text(
+                    """SELECT original_sample_count,original_recording_status,original_annotations FROM data_protocol.client_recording_metadata
+            WHERE operator_id=:operator AND original_signal_key=:signal"""
+                ),
+                metadata_values,
+            )
+            .mappings()
+            .one()
+        )
+        if (
+            metadata["original_annotations"] != annotations
+            or metadata["original_sample_count"] != body.original_sample_count
+            or metadata["original_recording_status"] != body.original_recording_status
+        ):
+            raise HTTPException(
+                409,
+                "Original recording length or status conflicts with a previous upload",
+            )
     participant_name = (
         "desktop_"
         + hashlib.sha256(

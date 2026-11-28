@@ -31,13 +31,13 @@ The repository is public/readable for review. Operator access is separate from d
 
 ## Current status
 
-The repository contains a PostgreSQL schema, local artifact storage and early Data & Protocol, ML Experiments and Recognition services. A synthetic flow trains and evaluates a source-only LDA model and replays predictions through a gateway. Synthetic results are infrastructure checks, not evidence of recognition performance on measured EMG. See [architecture](architecture/README.md) and the service README files for the current scope and limitations.
+The research workflow connects recordings, frozen datasets, experiment history, LDA/SVM/MLP models and evaluation results. Electron prepares a labelled synthetic multi-participant demo without hardware, compares source-only/personalised/target-only conditions at nested calibration budgets with a fixed test, and persists models/reports across restarts. Compatible source packages support adaptation of saved/JSON/guided datasets; frozen saved/imported models can be evaluated separately without fitting. General source fitting runs on a separately provisioned workstation CLI or lease-based HTTP worker. The web coordinates jobs and displays executor-computed reports, model artifacts and immutable input membership. Cloud recording downloads preserve original labels, calibration/test roles and explicit partial/complete session membership. Synthetic metrics are engineering checks, not evidence of recognition performance on measured EMG. See the [workflow acceptance checklist](docs/WORKFLOW_ACCEPTANCE.md).
 
 The following work remains **TBD**:
 
 - Import and validation of real recordings, including Ninapro DB2.
-- Validation of signal processing, model training and evaluation on measured data, plus personalised and target-only models.
-- Cloud deployment and further authorization of legacy domain routes; real Bluetooth/M1 validation; local model adaptation, SVM/MLP runtime support, model/report synchronization and remote local-training worker contracts.
+- Validation of processing and LDA adaptation on independent measured sessions; generalisation and final study results remain unverified.
+- Deployment of the new workflow and further authorization of legacy development-only domain routes; real Bluetooth/M1 acceptance. The research workflow uses owner-scoped cloud endpoints; legacy domain APIs retain their separate development credentials.
 - Final experimental protocol, deployment configuration and data retention policy.
 
 Participant data, restricted datasets, credentials and generated artifacts must remain outside version control.
@@ -68,4 +68,4 @@ Start the React interface with `docker compose --profile ui up -d --build` and o
 
 ## Local desktop
 
-See [desktop setup and delivery](desktop/README.md). The local Carbon application defaults to **A1?A4 at 1000 Hz**, supports capture, labelled calibration recording, replay, local JSON LDA inference/hand display, SQLite persistence and a recording upload outbox. Start it from `desktop/` with `npm ci`, `npm run setup:runtime`, then `npm run dev`. The synthetic bundled demo needs no connected device. Hardware/M1 compatibility and model adaptation remain unverified/unimplemented respectively.
+See [desktop setup and delivery](desktop/README.md). The local Carbon application defaults to **A1–A4 at 1000 Hz**, supports capture, guided calibration and separate test recordings, replay, safe JSON LDA/SVM/MLP inference/hand display, SQLite persistence and recording/research publication queues. Start it from `desktop/` with `npm ci`, `npm run setup:runtime`, then `npm run dev`. The bundled research demo needs no connected device. Adaptation requires a compatible source package with explicit statistics or bounded source/replay material. Physical hardware and M1 acceptance require the corresponding device/OS.

@@ -346,6 +346,75 @@ DESKTOP_RECORDING = {
     "units": "arbitrary",
     "received_at": TIME,
 }
+
+from research_examples import examples as research_examples
+
+MODELS.update(research_examples(uid, TIME))
+
+ORIGINAL_RECORDING = {
+    "id": uid(30),
+    "source_participant_key": "tutorial-local",
+    "source_kind": "synthetic",
+    "source_name": "tutorial",
+    "source_version": "1",
+    "sample_rate_hz": 1000,
+    "channel_count": 4,
+    "channel_map": [0, 1, 2, 3],
+    "units": "arbitrary",
+    "original_sha256": HASH,
+    "received_samples": 2,
+    "available_end_sample": 2,
+    "part_count": 1,
+    "received_at": TIME,
+    "original_sample_count": 2,
+    "original_recording_status": "completed",
+    "completeness": "complete",
+    "gesture_codes": ["rest"],
+}
+MODELS.update(
+    {
+        "OriginalRecording": ORIGINAL_RECORDING,
+        "OriginalRecordingPage": {"items": [ORIGINAL_RECORDING], "next_offset": None},
+        "RecordingLabel": {
+            "gesture_code": "rest",
+            "repetition_key": "demo-1",
+            "start_sample": 0,
+            "end_sample": 2,
+        },
+        "OriginalRecordingDetail": {
+            **ORIGINAL_RECORDING,
+            "segments": [
+                {
+                    "gesture_code": "rest",
+                    "repetition_key": "demo-1",
+                    "start_sample": 0,
+                    "end_sample": 2,
+                }
+            ],
+        },
+        "PreviewPoint": {"sample": 0, "values": [1, 2, 3, 4]},
+        "OriginalRecordingPreview": {
+            "recording": ORIGINAL_RECORDING,
+            "points": [{"sample": 0, "values": [1, 2, 3, 4]}],
+            "stride": 1,
+            "scope": "Decimated display projection; original samples remain unchanged",
+        },
+        "OriginalSignalWindow": {
+            "format": "myocontrol-signal-window-v1",
+            "recording_id": uid(30),
+            "start_sample": 0,
+            "end_sample": 2,
+            "next_start_sample": None,
+            "sample_rate_hz": 1000,
+            "channel_map": [0, 1, 2, 3],
+            "units": "arbitrary",
+            "source_kind": "synthetic",
+            "source_name": "tutorial",
+            "source_version": "1",
+            "samples": [[1, 2, 3, 4], [2, 3, 4, 5]],
+        },
+    }
+)
 MODELS.update(
     {
         "ClientRecordingCreate": DESKTOP_INPUT,

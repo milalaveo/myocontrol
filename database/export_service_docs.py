@@ -8,6 +8,18 @@ if (ROOT/'.deps').exists():sys.path.insert(0,str(ROOT/'.deps'))
 import psycopg
 
 MEANINGS={
+ 'specification':'Immutable source training request: family, owner recording-library keys, bounded parameters and seed.',
+ 'claim_id':'Stable worker claim UUID; repeated claim requests cannot acquire a second job.',
+ 'phase':'Last actual workstation phase: downloading, fitting or publishing; no inferred percentage.',
+ 'original_annotations':'Immutable original-coordinate gesture intervals and optional guided-session roles/outcome; legacy NULL remains unknown.',
+ 'object_kind':'Research document category: frozen dataset, run, model or result.',
+ 'local_id':'Stable local research UUID, scoped to its operator and document category.',
+ 'remote_id':'Owner-namespaced UUID used in the cloud registry.',
+ 'document':'Immutable bounded JSON research metadata/model/report; validated by the publishing API.',
+ 'publication_id':'Operator-scoped stable publication UUID; unchanged retries return the original receipt.',
+ 'receipt':'Immutable acknowledgement including payload digest and local-to-remote ID mappings.',
+ 'original_sample_count':'Declared total original signal length; combined with contiguous received parts for completeness.',
+ 'original_recording_status':'Immutable original session outcome: completed or stopped; NULL means legacy outcome unknown, independent of upload completeness.',
  'id':'Stable UUID primary identifier.', 'operator_id':'Cloud operator reference; external to non-identity services, API-authorized.',
  'email':'Normalized unique account email.', 'display_name':'Operator-facing account label.',
  'password_hash':'Encoded Argon2id password hash; never a plaintext password.',

@@ -1,4 +1,5 @@
 """An atomic, profile-local copy of the last explicitly imported model."""
+
 import base64
 import json
 import os
@@ -26,15 +27,18 @@ class ModelSelection:
         payload = base64.b64decode(snapshot["payload"], validate=True)
         return Classifier.from_bytes(payload, name)
 
-    def import_model(self, path):
+    def import_model(self, path, name=None):
         source = Path(path)
         if source.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("Model JSON must be smaller than 8 MiB")
         payload = source.read_bytes()
-        model = Classifier.from_bytes(payload, source.name)
+        name = source.name if name is None else name
+        if not isinstance(name, str) or not 1 <= len(name) <= 255:
+            raise ValueError("Invalid selected model name")
+        model = Classifier.from_bytes(payload, name)
         snapshot = {
             "version": 1,
-            "name": source.name,
+            "name": name,
             "payload": base64.b64encode(payload).decode("ascii"),
         }
         descriptor, temporary = tempfile.mkstemp(prefix=".model-", dir=self.path.parent)

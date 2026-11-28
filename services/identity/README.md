@@ -10,6 +10,6 @@ The service migrator applies `migrations/0001_operators.sql` before the existing
 - Disabled operators and revoked clients/sessions are excluded from `valid_session_ids`; revoked clients/sessions cannot be reactivated.
 - The identity role cannot query other service schemas; reviewer views expose no identity credentials.
 
-`myocontrol_identity` is provisioned as a NOLOGIN group. `IDENTITY_DB_PASSWORD` additionally provisions `identity_service_login` through the migrator for the gateway adapter. Configure it together with `CLOUD_INTERNAL_KEY` to enable the cloud portal. Legacy domain routes retain separate development Basic auth. Offline desktop grants and remote worker job/publication contracts remain outstanding.
+`myocontrol_identity` is provisioned as a NOLOGIN group. `IDENTITY_DB_PASSWORD` additionally provisions `identity_service_login` through the migrator for the gateway adapter. Configure it together with `CLOUD_INTERNAL_KEY` to enable the cloud portal. Legacy domain routes retain separate development Basic auth. Remote workstation jobs/publications use registered `training_worker` sessions and gateway-derived identity; revoked clients stop authenticating immediately. Offline desktop grants remain outstanding.
 
 Review: [teacher guide](../../database/README_TEACHER.md), [dictionary](../../database/SERVICE_DATA_DICTIONARY.md), [logical schemas](../../database/SERVICE_MODEL.md).

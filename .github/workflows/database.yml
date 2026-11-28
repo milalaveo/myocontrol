@@ -109,7 +109,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install -r services/data_protocol/requirements.txt
+          python -m pip install -r services/data_protocol/requirements.txt -r local-runtime/requirements.txt
           createdb thesis_data_service_test
           psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f services/data_protocol/migrations/0001_participants.sql
           psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f services/data_protocol/migrations/0002_recordings.sql
@@ -119,9 +119,12 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f services/data_protocol/migrations/0005_calibration.sql
           psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f services/data_protocol/migrations/0006_client_publication.sql
           psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f services/data_protocol/migrations/0007_recording_channels.sql
+          for file in services/data_protocol/migrations/0008_*.sql services/data_protocol/migrations/0009_*.sql services/data_protocol/migrations/001*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f "$file"
+          done
           psql -X -v ON_ERROR_STOP=1 -d thesis_data_service_test -f services/data_protocol/tests/0005_calibration.sql
           DATA_DATABASE_URL='postgresql+psycopg://thesis_test:test-only@localhost:5432/thesis_data_service_test' \
-            PYTHONPATH=services/data_protocol python -m unittest discover -s services/data_protocol/tests -p 'test_*.py' -v
+            PYTHONPATH=services/data_protocol:local-runtime python -m unittest discover -s services/data_protocol/tests -p 'test_*.py' -v
           python -m pip install -r services/ml_experiments/requirements.txt
           createdb thesis_ml_service_test
           psql -X -v ON_ERROR_STOP=1 -d thesis_ml_service_test -f services/ml_experiments/migrations/0001_summary_jobs.sql
@@ -130,8 +133,11 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -d thesis_ml_service_test -f services/ml_experiments/migrations/0004_model_outbox.sql
           psql -X -v ON_ERROR_STOP=1 -d thesis_ml_service_test -f services/ml_experiments/migrations/0005_experiment_jobs.sql
           psql -X -v ON_ERROR_STOP=1 -d thesis_ml_service_test -f services/ml_experiments/migrations/0006_trace_context.sql
+          for file in services/ml_experiments/migrations/0007_*.sql services/ml_experiments/migrations/0008_*.sql services/ml_experiments/migrations/0009_*.sql services/ml_experiments/migrations/001*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -d thesis_ml_service_test -f "$file"
+          done
           ML_DATABASE_URL='postgresql+psycopg://thesis_test:test-only@localhost:5432/thesis_ml_service_test' \
-            PYTHONPATH=services/ml_experiments python -m unittest discover -s services/ml_experiments/tests -p 'test_*.py' -v
+            PYTHONPATH=services/ml_experiments:local-runtime python -m unittest discover -s services/ml_experiments/tests -p 'test_*.py' -v
           createdb thesis_recognition_service_test
           psql -X -v ON_ERROR_STOP=1 -d thesis_recognition_service_test -f services/recognition/migrations/0001_replay.sql
           psql -X -v ON_ERROR_STOP=1 -d thesis_recognition_service_test -f services/recognition/migrations/0002_model_events.sql
@@ -198,7 +204,7 @@ jobs:
           DATA_DATABASE_URL: postgresql+psycopg://thesis_test:test-only@localhost:5432/thesis_data_service_test
           ML_DATABASE_URL: postgresql+psycopg://thesis_test:test-only@localhost:5432/thesis_ml_service_test
           RECOGNITION_DATABASE_URL: postgresql+psycopg://thesis_test:test-only@localhost:5432/thesis_recognition_service_test
-          PYTHONPATH: backend/src:services/data_protocol:services/ml_experiments:services/recognition:gateway
+          PYTHONPATH: backend/src:services/data_protocol:services/ml_experiments:services/recognition:gateway:local-runtime
         run: |
           set -euo pipefail
           python -m pip install -r requirements-dev.txt
@@ -212,6 +218,10 @@ jobs:
           for include in 'backend/src/myoprosthesis/*' 'services/data_protocol/data_protocol/*' 'services/ml_experiments/ml_experiments/*' 'services/recognition/recognition/*' 'gateway/gateway/*'; do
             python -m coverage report --include="$include" --fail-under=80
           done
+      - name: Check real authenticated research HTTP workflow
+        env:
+          TEST_DATABASE_URL: postgresql://thesis_test:test-only@localhost:5432/myocontrol_review_ci
+        run: python services/ml_experiments/tests/network_acceptance.py
       - name: Audit Python dependencies
         shell: bash
         run: |

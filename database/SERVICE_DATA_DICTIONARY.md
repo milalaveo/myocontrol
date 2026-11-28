@@ -3,7 +3,7 @@
 Generated from the migrated service schemas. No account/recording/result row data is exported.
 Validated source server: PostgreSQL 18.7 (Debian 18.7-1.pgdg13+2). Target CI uses PostgreSQL 18.
 
-**Business tables:** 28. `public.service_schema_migrations` is bookkeeping and is listed separately in the main dictionary.
+**Business tables:** 32. `public.service_schema_migrations` is bookkeeping and is listed separately in the main dictionary.
 
 Semantic overview: [logical model](SERVICE_MODEL.md). Review workflow: [teacher README](README_TEACHER.md).
 
@@ -98,6 +98,33 @@ JSON contracts require API/runtime schema validation in addition to the structur
 - `CREATE UNIQUE INDEX client_publications_operator_id_client_id_local_recording_i_key ON data_protocol.client_publications USING btree (operator_id, client_id, local_recording_id)`
 - `CREATE UNIQUE INDEX client_publications_pkey ON data_protocol.client_publications USING btree (id)`
 - `CREATE UNIQUE INDEX client_publications_recording_id_key ON data_protocol.client_publications USING btree (recording_id)`
+
+## `data_protocol.client_recording_metadata`
+
+| Column | PostgreSQL type | Nullable | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `operator_id` | `uuid` | NO |  | Cloud operator reference; external to non-identity services, API-authorized. |
+| `original_signal_key` | `text` | NO |  | Stable identity within source namespace; ingestion validates equivalence. |
+| `original_sample_count` | `bigint` | NO |  | Declared total original signal length; combined with contiguous received parts for completeness. |
+| `created_at` | `timestamp with time zone` | NO | CURRENT_TIMESTAMP | Database creation timestamp. |
+| `original_recording_status` | `text` | YES |  | Immutable original session outcome: completed or stopped; NULL means legacy outcome unknown, independent of upload completeness. |
+| `original_annotations` | `jsonb` | YES |  | Immutable original-coordinate gesture intervals and optional guided-session roles/outcome; legacy NULL remains unknown. |
+
+### Keys and constraints
+
+- `client_recording_metadata_created_at_not_null`: `NOT NULL created_at`
+- `client_recording_metadata_operator_id_not_null`: `NOT NULL operator_id`
+- `client_recording_metadata_original_annotations_check`: `CHECK (((original_annotations IS NULL) OR ((jsonb_typeof(original_annotations) = 'object'::text) AND (octet_length((original_annotations)::text) <= 262144))))`
+- `client_recording_metadata_original_recording_status_check`: `CHECK ((original_recording_status = ANY (ARRAY['completed'::text, 'stopped'::text])))`
+- `client_recording_metadata_original_sample_count_check`: `CHECK (((original_sample_count >= 1) AND (original_sample_count <= 100000000)))`
+- `client_recording_metadata_original_sample_count_not_null`: `NOT NULL original_sample_count`
+- `client_recording_metadata_original_signal_key_check`: `CHECK (((length(original_signal_key) >= 1) AND (length(original_signal_key) <= 120)))`
+- `client_recording_metadata_original_signal_key_not_null`: `NOT NULL original_signal_key`
+- `client_recording_metadata_pkey`: `PRIMARY KEY (operator_id, original_signal_key)`
+
+### Indexes
+
+- `CREATE UNIQUE INDEX client_recording_metadata_pkey ON data_protocol.client_recording_metadata USING btree (operator_id, original_signal_key)`
 
 ## `data_protocol.labelled_segments`
 
@@ -616,7 +643,7 @@ JSON contracts require API/runtime schema validation in addition to the structur
 ### Keys and constraints
 
 - `experiment_runs_check`: `CHECK ((((condition = 'source_only'::text) AND (calibration_subset_id IS NULL)) OR ((condition <> 'source_only'::text) AND (calibration_subset_id IS NOT NULL) AND (target_participant_id IS NOT NULL))))`
-- `experiment_runs_check1`: `CHECK ((((kind = 'source_train'::text) AND (condition = 'source_only'::text) AND (execution_location = 'local_workstation'::text)) OR ((kind = 'personalise'::text) AND (condition = 'personalised'::text)) OR ((kind = 'target_train'::text) AND (condition = 'target_only'::text)) OR (kind = 'evaluate'::text)))`
+- `experiment_runs_check1`: `CHECK ((((kind = 'source_train'::text) AND (condition = 'source_only'::text) AND (execution_location = 'local_workstation'::text)) OR ((kind = 'import_model'::text) AND (condition = 'source_only'::text) AND ((parameters ->> 'training_provenance'::text) = 'unknown'::text)) OR ((kind = 'personalise'::text) AND (condition = 'personalised'::text)) OR ((kind = 'target_train'::text) AND (condition = 'target_only'::text)) OR (kind = 'evaluate'::text)))`
 - `experiment_runs_check2`: `CHECK ((((kind = 'personalise'::text) AND (parent_model_id IS NOT NULL)) OR ((kind <> 'personalise'::text) AND (parent_model_id IS NULL))))`
 - `experiment_runs_check3`: `CHECK ((((kind = 'evaluate'::text) AND (evaluated_model_id IS NOT NULL) AND (target_participant_id IS NOT NULL)) OR ((kind <> 'evaluate'::text) AND (evaluated_model_id IS NULL))))`
 - `experiment_runs_check4`: `CHECK ((((status = 'queued'::text) AND (started_at IS NULL) AND (heartbeat_at IS NULL) AND (lease_expires_at IS NULL) AND (worker_client_id IS NULL) AND (lease_sha256 IS NULL) AND (completed_at IS NULL) AND (error IS NULL)) OR ((status <> 'queued'::text) AND (worker_client_id IS NOT NULL) AND (lease_sha256 IS NOT NULL) AND (started_at IS NOT NULL) AND (heartbeat_at IS NOT NULL) AND (lease_expires_at IS NOT NULL) AND (heartbeat_at >= started_at) AND (lease_expires_at > heartbeat_at) AND (((status = 'running'::text) AND (completed_at IS NULL) AND (error IS NULL)) OR ((status = 'succeeded'::text) AND (completed_at IS NOT NULL) AND (completed_at >= started_at) AND (error IS NULL)) OR ((status = ANY (ARRAY['failed'::text, 'interrupted'::text])) AND (completed_at IS NOT NULL) AND (completed_at >= started_at) AND (error IS NOT NULL) AND (length(btrim(error)) > 0))))))`
@@ -633,7 +660,7 @@ JSON contracts require API/runtime schema validation in addition to the structur
 - `experiment_runs_id_not_null`: `NOT NULL id`
 - `experiment_runs_input_snapshot_check`: `CHECK ((jsonb_typeof(input_snapshot) = 'object'::text))`
 - `experiment_runs_input_snapshot_not_null`: `NOT NULL input_snapshot`
-- `experiment_runs_kind_check`: `CHECK ((kind = ANY (ARRAY['source_train'::text, 'personalise'::text, 'target_train'::text, 'evaluate'::text])))`
+- `experiment_runs_kind_check`: `CHECK ((kind = ANY (ARRAY['source_train'::text, 'personalise'::text, 'target_train'::text, 'evaluate'::text, 'import_model'::text])))`
 - `experiment_runs_kind_not_null`: `NOT NULL kind`
 - `experiment_runs_lease_sha256_check`: `CHECK ((lease_sha256 ~ '^[0-9a-f]{64}$'::text))`
 - `experiment_runs_manifest_id_not_null`: `NOT NULL manifest_id`
@@ -653,6 +680,7 @@ JSON contracts require API/runtime schema validation in addition to the structur
 - `experiment_runs_status_not_null`: `NOT NULL status`
 - `experiment_runs_submission_key_check`: `CHECK (((length(btrim(submission_key)) >= 1) AND (length(btrim(submission_key)) <= 120)))`
 - `experiment_runs_submission_key_not_null`: `NOT NULL submission_key`
+- `imported_provenance_explicit`: `CHECK (((kind <> 'import_model'::text) OR (NOT ((parameters ->> 'training_provenance'::text) IS DISTINCT FROM 'unknown'::text))))`
 - `validate_run_output`: `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 
 ### Indexes
@@ -775,6 +803,65 @@ JSON contracts require API/runtime schema validation in addition to the structur
 - `CREATE UNIQUE INDEX outbox_events_run_id_key ON ml_experiments.outbox_events USING btree (run_id)`
 - `CREATE INDEX outbox_unpublished ON ml_experiments.outbox_events USING btree (created_at) WHERE (published_at IS NULL)`
 
+## `ml_experiments.research_documents`
+
+| Column | PostgreSQL type | Nullable | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `operator_id` | `uuid` | NO |  | Cloud operator reference; external to non-identity services, API-authorized. |
+| `object_kind` | `text` | NO |  | Research document category: frozen dataset, run, model or result. |
+| `local_id` | `uuid` | NO |  | Stable local research UUID, scoped to its operator and document category. |
+| `remote_id` | `uuid` | NO |  | Owner-namespaced UUID used in the cloud registry. |
+| `sha256` | `text` | NO |  | Expected artifact SHA-256 digest. |
+| `document` | `jsonb` | NO |  | Immutable bounded JSON research metadata/model/report; validated by the publishing API. |
+| `created_at` | `timestamp with time zone` | NO | CURRENT_TIMESTAMP | Database creation timestamp. |
+
+### Keys and constraints
+
+- `research_documents_created_at_not_null`: `NOT NULL created_at`
+- `research_documents_document_check`: `CHECK ((jsonb_typeof(document) = 'object'::text))`
+- `research_documents_document_not_null`: `NOT NULL document`
+- `research_documents_local_id_not_null`: `NOT NULL local_id`
+- `research_documents_object_kind_check`: `CHECK ((object_kind = ANY (ARRAY['dataset'::text, 'run'::text, 'model'::text, 'result'::text])))`
+- `research_documents_object_kind_not_null`: `NOT NULL object_kind`
+- `research_documents_object_kind_remote_id_key`: `UNIQUE (object_kind, remote_id)`
+- `research_documents_operator_id_not_null`: `NOT NULL operator_id`
+- `research_documents_pkey`: `PRIMARY KEY (operator_id, object_kind, local_id)`
+- `research_documents_remote_id_not_null`: `NOT NULL remote_id`
+- `research_documents_sha256_check`: `CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `research_documents_sha256_not_null`: `NOT NULL sha256`
+
+### Indexes
+
+- `CREATE UNIQUE INDEX research_documents_object_kind_remote_id_key ON ml_experiments.research_documents USING btree (object_kind, remote_id)`
+- `CREATE UNIQUE INDEX research_documents_pkey ON ml_experiments.research_documents USING btree (operator_id, object_kind, local_id)`
+
+## `ml_experiments.research_publications`
+
+| Column | PostgreSQL type | Nullable | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `operator_id` | `uuid` | NO |  | Cloud operator reference; external to non-identity services, API-authorized. |
+| `publication_id` | `uuid` | NO |  | Operator-scoped stable publication UUID; unchanged retries return the original receipt. |
+| `client_id` | `uuid` | NO |  | Registered client identity; external outside identity service. |
+| `payload_sha256` | `text` | NO |  | Publication payload digest, verified/canonicalized by trusted API. |
+| `receipt` | `jsonb` | NO |  | Immutable acknowledgement including payload digest and local-to-remote ID mappings. |
+| `received_at` | `timestamp with time zone` | NO | CURRENT_TIMESTAMP | Cloud receipt time. |
+
+### Keys and constraints
+
+- `research_publications_client_id_not_null`: `NOT NULL client_id`
+- `research_publications_operator_id_not_null`: `NOT NULL operator_id`
+- `research_publications_payload_sha256_check`: `CHECK ((payload_sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `research_publications_payload_sha256_not_null`: `NOT NULL payload_sha256`
+- `research_publications_pkey`: `PRIMARY KEY (operator_id, publication_id)`
+- `research_publications_publication_id_not_null`: `NOT NULL publication_id`
+- `research_publications_receipt_check`: `CHECK ((jsonb_typeof(receipt) = 'object'::text))`
+- `research_publications_receipt_not_null`: `NOT NULL receipt`
+- `research_publications_received_at_not_null`: `NOT NULL received_at`
+
+### Indexes
+
+- `CREATE UNIQUE INDEX research_publications_pkey ON ml_experiments.research_publications USING btree (operator_id, publication_id)`
+
 ## `ml_experiments.signal_summary_jobs`
 
 | Column | PostgreSQL type | Nullable | Default | Meaning |
@@ -842,6 +929,59 @@ JSON contracts require API/runtime schema validation in addition to the structur
 - `CREATE UNIQUE INDEX source_lda_runs_idempotency_key_key ON ml_experiments.source_lda_runs USING btree (idempotency_key)`
 - `CREATE UNIQUE INDEX source_lda_runs_pkey ON ml_experiments.source_lda_runs USING btree (id)`
 - `CREATE INDEX source_lda_runs_queue ON ml_experiments.source_lda_runs USING btree (created_at) WHERE ((status)::text = 'queued'::text)`
+
+## `ml_experiments.workstation_jobs`
+
+| Column | PostgreSQL type | Nullable | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | NO |  | Stable UUID primary identifier. |
+| `operator_id` | `uuid` | NO |  | Cloud operator reference; external to non-identity services, API-authorized. |
+| `submission_key` | `text` | NO |  | Operator-scoped stable submission/idempotency key. |
+| `retry_of_id` | `uuid` | YES |  | Previous failed/interrupted run; retries create new IDs. |
+| `specification` | `jsonb` | NO |  | Immutable source training request: family, owner recording-library keys, bounded parameters and seed. |
+| `payload_sha256` | `text` | NO |  | Publication payload digest, verified/canonicalized by trusted API. |
+| `status` | `text` | NO | 'queued'::text | Run/session state constrained by CHECKs/transitions. |
+| `worker_client_id` | `uuid` | YES |  | External identity of the worker/desktop executing the attempt. |
+| `claim_id` | `uuid` | YES |  | Stable worker claim UUID; repeated claim requests cannot acquire a second job. |
+| `lease_sha256` | `text` | YES |  | Fencing digest for the worker lease, excluded from reviewer views. |
+| `created_at` | `timestamp with time zone` | NO | clock_timestamp() | Database creation timestamp. |
+| `started_at` | `timestamp with time zone` | YES |  | Operation start timestamp. |
+| `heartbeat_at` | `timestamp with time zone` | YES |  | Latest worker heartbeat timestamp. |
+| `lease_expires_at` | `timestamp with time zone` | YES |  | Worker lease expiry timestamp. |
+| `completed_at` | `timestamp with time zone` | YES |  | Terminal experiment timestamp. |
+| `error` | `text` | YES |  | Failure/interruption reason. |
+| `receipt` | `jsonb` | YES |  | Immutable acknowledgement including payload digest and local-to-remote ID mappings. |
+| `phase` | `text` | YES |  | Last actual workstation phase: downloading, fitting or publishing; no inferred percentage. |
+
+### Keys and constraints
+
+- `workstation_jobs_check`: `CHECK ((((status = 'queued'::text) AND (worker_client_id IS NULL) AND (claim_id IS NULL) AND (lease_sha256 IS NULL) AND (started_at IS NULL) AND (heartbeat_at IS NULL) AND (lease_expires_at IS NULL) AND (completed_at IS NULL) AND (error IS NULL) AND (receipt IS NULL)) OR ((status <> 'queued'::text) AND (worker_client_id IS NOT NULL) AND (claim_id IS NOT NULL) AND (lease_sha256 IS NOT NULL) AND (started_at IS NOT NULL) AND (heartbeat_at >= started_at) AND (lease_expires_at > heartbeat_at) AND (((status = 'running'::text) AND (completed_at IS NULL) AND (error IS NULL) AND (receipt IS NULL)) OR ((status = 'succeeded'::text) AND (completed_at >= started_at) AND (error IS NULL) AND (jsonb_typeof(receipt) = 'object'::text)) OR ((status = ANY (ARRAY['failed'::text, 'interrupted'::text])) AND (completed_at >= started_at) AND ((length(btrim(error)) >= 1) AND (length(btrim(error)) <= 1000)) AND (receipt IS NULL))))))`
+- `workstation_jobs_created_at_not_null`: `NOT NULL created_at`
+- `workstation_jobs_id_not_null`: `NOT NULL id`
+- `workstation_jobs_lease_sha256_check`: `CHECK ((lease_sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `workstation_jobs_operator_id_claim_id_key`: `UNIQUE (operator_id, claim_id)`
+- `workstation_jobs_operator_id_not_null`: `NOT NULL operator_id`
+- `workstation_jobs_operator_id_submission_key_key`: `UNIQUE (operator_id, submission_key)`
+- `workstation_jobs_payload_sha256_check`: `CHECK ((payload_sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `workstation_jobs_payload_sha256_not_null`: `NOT NULL payload_sha256`
+- `workstation_jobs_phase_check`: `CHECK ((phase = ANY (ARRAY['downloading'::text, 'fitting'::text, 'publishing'::text])))`
+- `workstation_jobs_pkey`: `PRIMARY KEY (id)`
+- `workstation_jobs_retry_of_id_fkey`: `FOREIGN KEY (retry_of_id) REFERENCES ml_experiments.workstation_jobs(id)`
+- `workstation_jobs_specification_check`: `CHECK ((jsonb_typeof(specification) = 'object'::text))`
+- `workstation_jobs_specification_not_null`: `NOT NULL specification`
+- `workstation_jobs_status_check`: `CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'succeeded'::text, 'failed'::text, 'interrupted'::text])))`
+- `workstation_jobs_status_not_null`: `NOT NULL status`
+- `workstation_jobs_submission_key_check`: `CHECK (((length(submission_key) >= 1) AND (length(submission_key) <= 120)))`
+- `workstation_jobs_submission_key_not_null`: `NOT NULL submission_key`
+- `workstation_lease_values_explicit`: `CHECK (((status = 'queued'::text) OR ((heartbeat_at IS NOT NULL) AND (lease_expires_at IS NOT NULL))))`
+- `workstation_terminal_values_explicit`: `CHECK (((status = ANY (ARRAY['queued'::text, 'running'::text])) OR ((completed_at IS NOT NULL) AND (((status = 'succeeded'::text) AND (receipt IS NOT NULL)) OR ((status = ANY (ARRAY['failed'::text, 'interrupted'::text])) AND (error IS NOT NULL))))))`
+
+### Indexes
+
+- `CREATE UNIQUE INDEX workstation_jobs_operator_id_claim_id_key ON ml_experiments.workstation_jobs USING btree (operator_id, claim_id)`
+- `CREATE UNIQUE INDEX workstation_jobs_operator_id_submission_key_key ON ml_experiments.workstation_jobs USING btree (operator_id, submission_key)`
+- `CREATE UNIQUE INDEX workstation_jobs_pkey ON ml_experiments.workstation_jobs USING btree (id)`
+- `CREATE INDEX workstation_jobs_queue ON ml_experiments.workstation_jobs USING btree (operator_id, created_at) WHERE (status = 'queued'::text)`
 
 ## `recognition.desktop_sessions`
 

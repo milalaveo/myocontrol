@@ -5,12 +5,18 @@ import type { Signal } from '../types'
 
 const colors = ['#0f62fe', '#009d9a', '#8a3ffc', '#da1e28', '#b28600', '#198038']
 
-export default function SignalChart({ signal }: { signal: Signal | null }) {
+export default function SignalChart({
+  signal,
+  channelMap,
+}: {
+  signal: Signal | null
+  channelMap?: number[]
+}) {
   const host = useRef<HTMLDivElement>(null)
   const plot = useRef<uPlot | null>(null)
   const points = useRef<number[][]>([])
-  const identifier = useRef('')
-  const mapping = signal?.channel_map.join(',') ?? '0,1,2,3'
+  const identifier = useRef<string | null>('')
+  const mapping = (signal?.channel_map ?? channelMap ?? [0, 1, 2, 3]).join(',')
   useEffect(() => {
     if (!host.current) return
     const container = host.current
@@ -55,7 +61,13 @@ export default function SignalChart({ signal }: { signal: Signal | null }) {
     }
   }, [mapping])
   useEffect(() => {
-    if (!signal || !plot.current) return
+    if (!plot.current) return
+    if (!signal) {
+      points.current = points.current.map(() => [])
+      identifier.current = ''
+      plot.current.setData(points.current as uPlot.AlignedData)
+      return
+    }
     if (identifier.current !== signal.recording_id || signal.start_sample === 0) {
       points.current = Array.from({ length: signal.channel_map.length + 1 }, () => [])
       identifier.current = signal.recording_id

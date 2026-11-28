@@ -1,0 +1,130 @@
+.personalisation-workspace {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72rem;
+
+  .cds--tile {
+    padding: 1.5rem;
+  }
+  .cds--form,
+  .personalisation-step {
+    display: grid;
+    gap: 1rem;
+  }
+  .description {
+    color: var(--cds-text-secondary, #525252);
+    line-height: 1.5;
+  }
+  h2 {
+    font-size: 1.25rem;
+  }
+  h3 {
+    font-size: 1.125rem;
+  }
+  p {
+    line-height: 1.5;
+  }
+  .guided-calibration > h2 {
+    margin-bottom: 0.5rem;
+  }
+  .guided-calibration > .description {
+    margin-bottom: 1rem;
+  }
+  .guided-recording-review {
+    margin: 1rem 0;
+  }
+  .calibration-session-outcome > p {
+    margin: 0.75rem 0;
+  }
+  .calibration-prompt progress {
+    width: 100%;
+    margin: 1rem 0;
+  }
+}
+.personalisation-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  p {
+    max-width: 42rem;
+    color: var(--cds-text-secondary, #525252);
+  }
+}
+.personalisation-context__fields,
+.personalisation-signal-settings,
+.personalisation-run-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.personalisation-context .cds--accordion {
+  margin-top: 1.5rem;
+}
+.personalisation-signal-settings {
+  margin-bottom: 1rem;
+}
+.personalisation-step__heading {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.personalisation-step__number {
+  display: inline-grid;
+  place-items: center;
+  background: var(--cds-layer-accent-01, #e0e0e0);
+  border-radius: 50%;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+}
+.personalisation-target {
+  padding: 1rem;
+  background: var(--cds-layer-02, #f4f4f4);
+}
+.personalisation-output {
+  border-top: 1px solid var(--cds-border-subtle, #e0e0e0);
+  padding-top: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.personalisation-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.guided-attempt-review {
+  margin-bottom: 1rem;
+}
+.personalisation-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: var(--cds-layer-01, #fff);
+  dt {
+    font-size: 0.75rem;
+    color: var(--cds-text-secondary, #525252);
+  }
+  dd {
+    margin: 0.375rem 0 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 60rem) {
+  .personalisation-heading {
+    flex-direction: column;
+  }
+  .personalisation-context__fields,
+  .personalisation-signal-settings,
+  .personalisation-run-fields,
+  .personalisation-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

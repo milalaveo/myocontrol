@@ -1,0 +1,251 @@
+.acquisition-workspace {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.acquisition-workspace .cds--content-switcher {
+  max-width: 600px;
+}
+.acquisition-configuration {
+  padding: 0;
+}
+.acquisition-configuration__summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 12px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+.acquisition-configuration__summary::-webkit-details-marker {
+  display: none;
+}
+.acquisition-configuration__summary strong {
+  flex-shrink: 0;
+  font-size: 14px;
+}
+.acquisition-configuration__summary span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #525252;
+}
+.acquisition-configuration__summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid #525252;
+  border-bottom: 1.5px solid #525252;
+  transform: rotate(45deg);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.acquisition-configuration details[open] > summary::after {
+  transform: rotate(225deg);
+}
+.acquisition-configuration__summary[aria-disabled='true'] {
+  cursor: default;
+}
+.acquisition-configuration__summary:focus-visible {
+  outline: 2px solid #0f62fe;
+  outline-offset: -2px;
+}
+.acquisition-configuration__body {
+  padding: 8px 20px 0;
+}
+.acquisition-configuration__primary {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(280px, 1.2fr);
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.acquisition-configuration .sensor-picker {
+  margin: 0;
+}
+.acquisition-configuration .sensor-picker__heading {
+  height: 16px;
+}
+.acquisition-configuration__advanced {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px 0;
+}
+.acquisition-configuration .cds--accordion__content {
+  padding-right: 0;
+}
+.acquisition-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.acquisition-toolbar h2 {
+  line-height: 1.4;
+}
+.acquisition-toolbar .description {
+  margin-bottom: 0;
+  max-width: 640px;
+}
+.acquisition-toolbar .actions {
+  margin: 0;
+  flex-shrink: 0;
+  align-items: center;
+}
+.acquisition-toolbar > div:first-child {
+  min-width: 0;
+}
+.acquisition-record-toggle {
+  padding-right: 8px;
+  border-right: 1px solid #e0e0e0;
+}
+.acquisition-record-toggle .cds--toggle {
+  margin: 0;
+}
+.acquisition-live-note {
+  margin-top: 4px;
+  color: #525252;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.acquisition-visuals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  min-width: 0;
+}
+.acquisition-visuals--recognition {
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+}
+.acquisition-monitor,
+.acquisition-recognition {
+  min-width: 0;
+  padding: 24px;
+}
+.acquisition-monitor__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #525252;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 16px;
+}
+.acquisition-monitor__footer span:last-child {
+  white-space: nowrap;
+}
+.acquisition-recognition {
+  display: flex;
+  flex-direction: column;
+}
+.acquisition-recognition .hand-preview {
+  flex: 1 0 280px;
+  width: 100%;
+  max-width: none;
+  height: 280px;
+  margin: 0;
+}
+.acquisition-recognition__gesture {
+  font-size: 24px;
+  line-height: 1.3;
+  margin-top: 12px;
+  text-transform: capitalize;
+}
+.acquisition-pending {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 80px;
+}
+.acquisition-pending:focus {
+  outline: 2px solid #0f62fe;
+  outline-offset: 4px;
+}
+.acquisition-pending-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #edf5ff;
+  padding: 12px 16px;
+}
+.acquisition-save-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.acquisition-draft {
+  padding: 24px;
+  border-top: 3px solid #0f62fe;
+}
+.acquisition-draft__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 14px;
+  color: #525252;
+  margin: 16px 0;
+}
+.acquisition-discard {
+  margin-top: 20px;
+  padding: 16px;
+  background: #fff1f1;
+  border: 1px solid #ffd7d9;
+}
+.acquisition-discard p {
+  margin-bottom: 16px;
+}
+.acquisition-replay__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.acquisition-replay__controls .cds--toggle {
+  margin-left: auto;
+}
+@media (max-width: 1100px) {
+  .acquisition-visuals--recognition {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acquisition-configuration__primary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .acquisition-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .acquisition-recognition .hand-preview {
+    max-width: 440px;
+    align-self: center;
+  }
+}
+@media (max-width: 640px) {
+  .acquisition-configuration__advanced {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acquisition-configuration__summary {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .acquisition-configuration__summary span {
+    flex-basis: 100%;
+    order: 2;
+  }
+  .acquisition-monitor__footer {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .acquisition-monitor,
+  .acquisition-recognition,
+  .acquisition-draft {
+    padding: 16px;
+  }
+}

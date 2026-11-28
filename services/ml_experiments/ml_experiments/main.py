@@ -20,10 +20,16 @@ from .db import get_session, session_factory
 from .schemas import HealthResponse, LdaModel, ExperimentMetrics, SignalSummary
 from .models import SignalSummaryJob, SourceLdaRun
 from .registry import router as registry_router
+from .publications import router as publication_router, artifact_router, document_router
+from .workstation_jobs import router as workstation_router
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 app = FastAPI(title="ML Experiments API", version="0.1.0")
 app.include_router(registry_router)
+app.include_router(publication_router)
+app.include_router(artifact_router)
+app.include_router(document_router)
+app.include_router(workstation_router)
 app.mount("/metrics", make_asgi_app())
 REQUESTS = Counter("ml_experiments_requests_total", "HTTP requests", ["method", "route", "status"])
 LATENCY = Histogram("ml_experiments_request_seconds", "HTTP request duration", ["method", "route"])

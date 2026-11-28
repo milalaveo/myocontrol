@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   Header,
   HeaderName,
@@ -8,7 +8,6 @@ import {
   Stack,
   Tile,
 } from '@carbon/react'
-import { ChartEvaluation, Chemistry, MachineLearningModel } from '@carbon/icons-react'
 import LoginForm from '../components/LoginForm'
 import { useAuth } from '../context/AuthContext'
 import type { Credentials } from '../types/cloud'
@@ -19,7 +18,9 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const from = (location.state as { from?: string } | null)?.from
   const destination =
-    from && /^\/(recordings|experiments|models|results)(\/|\?|$)/.test(from) ? from : '/experiments'
+    from && /^\/(recordings|experiments|models|results|datasets)(\/|\?|$)/.test(from)
+      ? from
+      : '/experiments'
 
   if (session) return <Navigate to={destination} replace />
 
@@ -38,27 +39,37 @@ export default function LoginPage() {
       </Header>
       <main id="main-content" className="login-page">
         <section className="login-intro">
-          <span className="eyebrow">MYOCONTROL / CLOUD</span>
-          <h1>
-            Your research,
-            <br />
-            in one workspace.
-          </h1>
-          <p>Explore your experiments, published models and evaluation results.</p>
-          <div className="login-topics">
-            <Chemistry size={24} />
-            <span>Experiments</span>
-            <MachineLearningModel size={24} />
-            <span>Models</span>
-            <ChartEvaluation size={24} />
-            <span>Results</span>
+          <figure className="login-photo">
+            <img
+              src="/images/emg-login.jpg"
+              alt="A participant wearing surface EMG electrodes on his arm while controlling a drone in an MIT research laboratory."
+              width="900"
+              height="600"
+            />
+            <figcaption>
+              <a
+                href="https://news.mit.edu/2020/conduct-a-bot-muscle-signals-can-pilot-robot-mit-csail-0427"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Photo courtesy of the researchers / MIT
+              </a>{' '}
+              ·{' '}
+              <a href="https://news.mit.edu/terms-of-use" target="_blank" rel="noreferrer">
+                Image credit
+              </a>
+            </figcaption>
+          </figure>
+          <div className="login-intro__copy">
+            <h1>MyoControl</h1>
+            <p>A research system for EMG gesture recognition and simulated hand control.</p>
           </div>
         </section>
         <Tile className="login-panel">
           <Layer>
             <Stack gap={7}>
               <div>
-                <h2>Sign in</h2>
+                <h2>Welcome to MyoControl</h2>
                 <p className="supporting-text">Use your MyoControl operator account.</p>
               </div>
               {notice && (
@@ -71,6 +82,12 @@ export default function LoginPage() {
                 />
               )}
               <LoginForm onSubmit={submit} />
+              <div className="login-panel__help">
+                <span>New to the system?</span>
+                <Link className="text-link" to="/how-it-works">
+                  How it works?
+                </Link>
+              </div>
             </Stack>
           </Layer>
         </Tile>

@@ -53,6 +53,11 @@ class SignalSummary(BaseModel):
 
 class RegistryRun(BaseModel):
     id: UUID
+    name: str | None = None
+    source_kind: str | None = None
+    dataset_name: str | None = None
+    target_participant_key: str | None = None
+    budget: int | None = None
     kind: Literal["source_train", "personalise", "target_train", "evaluate"]
     family: Literal["lda", "svm", "mlp"]
     condition: Literal["source_only", "personalised", "target_only"]
@@ -92,6 +97,9 @@ class PublishedModel(BaseModel):
     sha256: str
     size_bytes: int
     published_at: datetime
+    source_kind: str | None = None
+    dataset_name: str | None = None
+    classes: list[str] | None = None
 
 
 class EvaluationResult(BaseModel):
@@ -111,6 +119,13 @@ class EvaluationResult(BaseModel):
     macro_f1: float
     rest_false_activation_rate: float | None
     rest_missing_reason: str | None
+    name: str | None = None
+    model_name: str | None = None
+    dataset_name: str | None = None
+    source_kind: str | None = None
+    target_participant_key: str | None = None
+    budget: int | None = None
+    metrics: dict[str, Any] | None = None
 
 
 class ConfusionCount(BaseModel):

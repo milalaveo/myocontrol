@@ -7,18 +7,20 @@
   "author": "MyoControl",
   "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "npm run prepare:pretrained && node scripts/dev.mjs",
     "build:main": "tsc -p tsconfig.electron.json",
-    "build": "tsc --noEmit -p tsconfig.json && npm run build:main && vite build",
+    "build": "npm run prepare:pretrained && tsc --noEmit -p tsconfig.json && npm run build:main && vite build",
     "setup:runtime": "node scripts/setup-runtime.mjs",
-    "build:runtime": "node scripts/build-runtime.mjs",
+    "build:runtime": "npm run prepare:pretrained && node scripts/build-runtime.mjs",
     "package": "npm run build && npm run build:runtime && electron-builder --dir --publish never",
     "dist": "npm run build && npm run build:runtime && electron-builder --publish never",
     "start": "electron .",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:updates": "npm run build:main && node --test tests/updates.test.mjs"
+    "test:updates": "npm run build:main && node --test tests/updates.test.mjs",
+    "test:library": "node --experimental-strip-types --test tests/library-pages.test.mjs tests/dataset-snapshots.test.mjs",
+    "prepare:pretrained": "node scripts/prepare-pretrained.mjs"
   },
   "devDependencies": {
     "@carbon/icons-react": "^11.92.0",
@@ -65,6 +67,13 @@
       {
         "from": "../local-runtime/fixtures",
         "to": "fixtures",
+        "filter": [
+          "*.json"
+        ]
+      },
+      {
+        "from": "build/pretrained",
+        "to": "pretrained",
         "filter": [
           "*.json"
         ]

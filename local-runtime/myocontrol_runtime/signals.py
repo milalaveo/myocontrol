@@ -29,7 +29,7 @@ def validate_samples(samples, channel_count):
     return result
 
 
-def read_signal(path):
+def read_signal(path, include_document=False):
     path = Path(path)
     if path.stat().st_size > MAX_IMPORT_BYTES:
         raise ValueError("Import is limited to 64 MiB per recording")
@@ -69,7 +69,7 @@ def read_signal(path):
             or not 1 <= len(metadata[key].strip()) <= 120
         ):
             raise ValueError(f"Invalid {key}")
-    return metadata, samples
+    return (metadata, samples, body) if include_document else (metadata, samples)
 
 
 def signal_digest(metadata, chunks):

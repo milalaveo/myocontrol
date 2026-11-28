@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Button,
   Form,
@@ -6,24 +6,35 @@ import {
   HeaderName,
   InlineLoading,
   InlineNotification,
-  NumberInput,
   PasswordInput,
+  Pagination,
   Select,
   SelectItem,
   Tag,
   TextInput,
   Tile,
 } from '@carbon/react'
-import { Cloud, DataBase, Play, Recording as RecordingIcon, Stop } from '@carbon/icons-react'
-import SignalChart from './components/SignalChart'
+import {
+  ChartEvaluation,
+  Chemistry,
+  Cloud,
+  DataBase,
+  MachineLearningModel,
+  Play,
+  Recording as RecordingIcon,
+} from '@carbon/icons-react'
 import UpdatePanel from './components/UpdatePanel'
-import SensorPicker from './components/SensorPicker'
-import PersonalCalibration from './components/PersonalCalibration'
-import type { Identity, Library, Signal, Status, SyncStatus } from './types'
+import ModelPicker from './components/ModelPicker'
+import RecordingInspector from './components/RecordingInspector'
+import ResearchWorkspace from './components/ResearchWorkspace'
+import AcquisitionWorkspace from './components/AcquisitionWorkspace'
+import PersonalisationWorkspace from './components/PersonalisationWorkspace'
+import CloudRecordings from './components/CloudRecordings'
+import type { ResearchPage } from './research'
+import type { Identity, Library, Recording, Signal, Status, SyncStatus } from './types'
+import { readLibraryPages } from './library-pages'
 
 const emptyLibrary: Library = { items: [], calibration: [] }
-const HandScene = lazy(() => import('./components/HandScene'))
-const gestures = ['rest', 'fist', 'finger_spread', 'wrist_flexion', 'wrist_extension']
 const message = (error: unknown) =>
   error instanceof Error
     ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')
@@ -31,6 +42,11 @@ const message = (error: unknown) =>
 
 export default function App() {
   const [page, setPage] = useState('Acquisition')
+  const [experimentDatasetId, setExperimentDatasetId] = useState('')
+  const [acquisitionMode, setAcquisitionMode] = useState<'record' | 'recognition'>('record')
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0 })
+  }, [page, acquisitionMode])
   const [status, setStatus] = useState<Status | null>(null)
   const [library, setLibrary] = useState<Library>(emptyLibrary)
   const [signal, setSignal] = useState<Signal | null>(null)
@@ -41,17 +57,39 @@ export default function App() {
   const [identity, setIdentity] = useState<Identity>({ connected: false })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [choosingModel, setChoosingModel] = useState(false)
   const [participant, setParticipant] = useState('participant-001')
   const [address, setAddress] = useState('')
   const [channels, setChannels] = useState(4)
   const [duration, setDuration] = useState(10)
   const [rate, setRate] = useState('1000')
-  const [purpose, setPurpose] = useState('research')
-  const [gesture, setGesture] = useState('rest')
   const [base, setBase] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [inspecting, setInspecting] = useState<Recording | null>(null)
+  const [recordingScope, setRecordingScope] = useState<'local' | 'cloud'>('local')
+  const [recordingSearch, setRecordingSearch] = useState('')
+  const [recordingSource, setRecordingSource] = useState('all')
+  const [recordingSession, setRecordingSession] = useState('all')
+  const [recordingPage, setRecordingPage] = useState(1)
+  const [recordingPageSize, setRecordingPageSize] = useState(20)
+  const sessions = Array.from(
+    new Map(
+      library.items.filter((row) => row.session_id).map((row) => [row.session_id!, row]),
+    ).entries(),
+  )
+  const shownRecordings = library.items.filter(
+    (row) =>
+      (recordingSource === 'all' || row.metadata.source_kind === recordingSource) &&
+      (recordingSession === 'all' || (row.session_id ?? 'unregistered') === recordingSession) &&
+      `${row.display_name ?? ''} ${row.participant_key} ${row.gesture ?? ''} ${row.metadata.source_name} ${row.id}`
+        .toLowerCase()
+        .includes(recordingSearch.trim().toLowerCase()),
+  )
   const active = !!status && ['connecting', 'running', 'paused', 'stopping'].includes(status.state)
+  useEffect(() => {
+    setRecordingPage(1)
+  }, [recordingSearch, recordingSource, recordingSession])
   const refresh = useCallback(async () => {
     const [nextStatus, nextLibrary, nextIdentity] = await Promise.all([
       window.myocontrol.request<Status>('status'),
@@ -59,7 +97,8 @@ export default function App() {
       window.myocontrol.identity(),
     ])
     setStatus(nextStatus)
-    setLibrary(nextLibrary)
+    const allRecordings = await readLibraryPages<Recording>('recording_page')
+    setLibrary({ ...nextLibrary, items: allRecordings })
     setSync(nextStatus.cloud)
     setIdentity(nextIdentity)
   }, [])
@@ -81,6 +120,10 @@ export default function App() {
       if (event.event === 'status') {
         const next = event.data as Status
         setStatus(next)
+        if (next.state === 'connecting') {
+          setSignal(null)
+          setPrediction(null)
+        }
         if (next.state !== 'running') setPrediction(null)
       }
       if (event.event === 'signal') setSignal(event.data as Signal)
@@ -96,18 +139,6 @@ export default function App() {
       }
     })
   }, [refresh])
-  const startCapture = () =>
-    act(() =>
-      window.myocontrol.request('start_capture', {
-        address,
-        participant_key: participant,
-        sample_rate_hz: Number(rate),
-        channels: Array.from({ length: channels }, (_, index) => index),
-        duration_seconds: duration,
-        purpose,
-        gesture: purpose === 'calibration' ? gesture : null,
-      }),
-    )
   return (
     <>
       <Header aria-label="MyoControl">
@@ -118,17 +149,25 @@ export default function App() {
         <p className="nav-label">WORKSPACE</p>
         {[
           ['Acquisition', RecordingIcon],
+          ['Personalisation', MachineLearningModel],
           ['Recordings', DataBase],
+          ['Experiments', Chemistry],
+          ['Models', MachineLearningModel],
+          ['Results', ChartEvaluation],
           ['Cloud sync', Cloud],
         ].map(([label, Icon]) => {
           const name = label as string
           const Symbol = Icon as typeof Cloud
           return (
             <button
-              className={page === name ? 'selected' : ''}
+              className={
+                page === name || (page === 'Replay' && name === 'Recordings') ? 'selected' : ''
+              }
               key={name}
               onClick={() => setPage(name)}
-              aria-current={page === name ? 'page' : undefined}
+              aria-current={
+                page === name || (page === 'Replay' && name === 'Recordings') ? 'page' : undefined
+              }
             >
               <Symbol size={20} />
               {name}
@@ -169,215 +208,76 @@ export default function App() {
           </Button>
         )}
         {busy && <InlineLoading description="Processing…" />}
-        {page === 'Acquisition' && (
-          <>
-            <div className="workspace-grid">
-              <Tile>
-                <h2>Signal source</h2>
-                <p className="description">
-                  BITalino over Bluetooth. Pair the device in your operating system before
-                  connecting.
-                </p>
-                <Form
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    void startCapture()
-                  }}
-                >
-                  <TextInput
-                    id="participant"
-                    labelText="Participant pseudonym"
-                    value={participant}
-                    onChange={(event) => setParticipant(event.target.value)}
-                    required
-                    maxLength={100}
-                    disabled={active}
-                    helperText="Use a research identifier without personal details."
-                  />
-                  <SensorPicker
-                    address={address}
-                    onChange={setAddress}
-                    disabled={active || busy || !status}
-                  />
-                  <div className="form-row">
-                    <Select
-                      id="channels"
-                      labelText="Channels"
-                      value={channels}
-                      onChange={(event) => setChannels(Number(event.target.value))}
-                      disabled={active}
-                    >
-                      {[1, 2, 3, 4, 5, 6].map((count) => (
-                        <SelectItem
-                          key={count}
-                          value={count}
-                          text={`${count} · A1${count > 1 ? `–A${count}` : ''}`}
-                        />
-                      ))}
-                    </Select>
-                    <Select
-                      id="rate"
-                      labelText="Sample rate"
-                      value={rate}
-                      onChange={(event) => setRate(event.target.value)}
-                      disabled={active}
-                    >
-                      {[1, 10, 100, 1000].map((value) => (
-                        <SelectItem key={value} value={value} text={`${value} Hz`} />
-                      ))}
-                    </Select>
-                  </div>
-                  <NumberInput
-                    id="duration"
-                    label="Duration (seconds)"
-                    min={1}
-                    max={1800}
-                    value={duration}
-                    onChange={(_, state) => setDuration(Number(state.value))}
-                    disabled={active}
-                  />
-                  <Select
-                    id="purpose"
-                    labelText="Recording purpose"
-                    value={purpose}
-                    onChange={(event) => setPurpose(event.target.value)}
-                    disabled={active}
-                  >
-                    <SelectItem value="research" text="Research recording" />
-                    <SelectItem value="calibration" text="Calibration repetition" />
-                  </Select>
-                  {purpose === 'calibration' && (
-                    <Select
-                      id="gesture"
-                      labelText="Gesture label"
-                      value={gesture}
-                      onChange={(event) => setGesture(event.target.value)}
-                      disabled={active}
-                    >
-                      {gestures.map((code) => (
-                        <SelectItem key={code} value={code} text={code.replaceAll('_', ' ')} />
-                      ))}
-                    </Select>
-                  )}
-                  <Button
-                    type="submit"
-                    renderIcon={RecordingIcon}
-                    disabled={active || busy || !status || !address.trim() || !participant.trim()}
-                  >
-                    Start capture
-                  </Button>
-                </Form>
-              </Tile>
-              <div className="signal-column">
-                <Tile>
-                  <div className="section-heading">
-                    <div>
-                      <h2>Signal monitor</h2>
-                      <p className="description">
-                        {signal
-                          ? `${signal.channel_map.length} channels · ${signal.sample_rate_hz} Hz · ${status?.metadata?.units ?? 'source units'}`
-                          : '4 channels · A1–A4 · 1000 Hz default'}
-                      </p>
-                    </div>
-                    <Tag type={status?.metadata?.source_kind === 'synthetic' ? 'purple' : 'gray'}>
-                      {status?.metadata?.source_kind ?? 'No source'}
-                    </Tag>
-                  </div>
-                  <SignalChart signal={signal} />
-                  <div className="session-bar">
-                    <span>{status?.message ?? 'Waiting for runtime'}</span>
-                    <span>
-                      {(signal?.sample_count ?? status?.sample_count ?? 0).toLocaleString()} samples
-                    </span>
-                  </div>
-                  <div className="actions">
-                    <Button
-                      kind="danger"
-                      renderIcon={Stop}
-                      disabled={!active || busy || status?.state === 'stopping'}
-                      onClick={() => void act(() => window.myocontrol.request('stop'))}
-                    >
-                      Stop
-                    </Button>
-                    {status?.mode === 'replay' && (
-                      <Button
-                        kind="secondary"
-                        disabled={!active || busy}
-                        onClick={() =>
-                          void act(() =>
-                            window.myocontrol.request(
-                              status.state === 'paused' ? 'resume' : 'pause',
-                            ),
-                          )
-                        }
-                      >
-                        {status.state === 'paused' ? 'Resume' : 'Pause'}
-                      </Button>
-                    )}
-                    <Button
-                      kind="tertiary"
-                      disabled={active || busy}
-                      onClick={() => void act(() => window.myocontrol.importDemo())}
-                    >
-                      Import demo recording
-                    </Button>
-                  </div>
-                  <p className="caption">
-                    The demo is a synthetic waveform for testing replay. Open Recordings to play it.
-                  </p>
-                </Tile>
-                <Tile>
-                  <div className="section-heading">
-                    <h2>Live recognition</h2>
-                    <Tag type="blue">Local inference</Tag>
-                  </div>
-                  <p className="recognition" aria-live="polite">
-                    {status?.state === 'running' && prediction
-                      ? prediction.gesture.replaceAll('_', ' ')
-                      : 'Neutral'}
-                  </p>
-                  <Suspense fallback={<InlineLoading description="Loading hand preview…" />}>
-                    <HandScene
-                      gesture={
-                        status?.state === 'running' && prediction ? prediction.gesture : 'rest'
-                      }
-                    />
-                  </Suspense>
-                  <p>{status?.model?.name ?? 'Select an exported LDA model JSON'}</p>
-                  {status?.model && (
-                    <p className="description">
-                      {status.model.channels} channels · {status.model.sample_rate_hz} Hz
-                    </p>
-                  )}
-                  <p className="description">
-                    {status?.recognition ?? 'No model selected'}
-                    {prediction ? ` · ${prediction.processing_ms.toFixed(2)} ms processing` : ''}
-                  </p>
-                  <div className="actions">
-                    <Button
-                      kind="tertiary"
-                      disabled={active || busy}
-                      onClick={() => void act(() => window.myocontrol.importModel())}
-                    >
-                      Import model
-                    </Button>
-                    <Button
-                      kind="ghost"
-                      disabled={active || busy}
-                      onClick={() => void act(() => window.myocontrol.request('clear_model'))}
-                    >
-                      Clear model
-                    </Button>
-                  </div>
-                  <p className="caption">
-                    Imported models are saved locally and restored on launch. Clear model removes
-                    the saved selection. Record labelled calibration repetitions here, then train a
-                    personal model under Recordings. Personal training uses your recordings only.
-                  </p>
-                </Tile>
-              </div>
-            </div>
-          </>
+        {['Experiments', 'Models', 'Results'].includes(page) && (
+          <ResearchWorkspace
+            page={page as ResearchPage}
+            initialDatasetId={experimentDatasetId}
+            disabled={active || busy || !status}
+            sync={sync}
+            recordings={library.items}
+            onInspect={setInspecting}
+            onAction={act}
+            onChooseModel={() => setChoosingModel(true)}
+            onUseModel={(model) => {
+              setChannels(model.channels)
+              setRate(String(model.sample_rate_hz))
+              setAcquisitionMode('recognition')
+              setPage('Acquisition')
+            }}
+          />
+        )}
+        {(page === 'Acquisition' || page === 'Replay') && (
+          <AcquisitionWorkspace
+            mode={acquisitionMode}
+            onModeChange={setAcquisitionMode}
+            replay={page === 'Replay'}
+            onExitReplay={() => setPage('Recordings')}
+            status={status}
+            signal={signal}
+            prediction={prediction}
+            participant={participant}
+            onParticipantChange={setParticipant}
+            address={address}
+            onAddressChange={setAddress}
+            channels={channels}
+            onChannelsChange={setChannels}
+            rate={rate}
+            onRateChange={setRate}
+            duration={duration}
+            onDurationChange={setDuration}
+            busy={busy}
+            disabled={!status}
+            onAction={act}
+            onChooseModel={() => setChoosingModel(true)}
+            onOpenRecordings={() => setPage('Recordings')}
+          />
+        )}
+        {page === 'Personalisation' && (
+          <PersonalisationWorkspace
+            address={address}
+            onAddressChange={setAddress}
+            participant={participant}
+            onParticipantChange={setParticipant}
+            channels={channels}
+            onChannelsChange={setChannels}
+            rate={Number(rate)}
+            onRateChange={(value) => setRate(String(value))}
+            disabled={active || busy || !status}
+            recordings={library.items}
+            onAction={act}
+            onChooseModel={() => setChoosingModel(true)}
+            onOpenExperiments={(datasetId) => {
+              setExperimentDatasetId(datasetId ?? '')
+              setPage('Experiments')
+            }}
+            onInspect={setInspecting}
+            onUseModel={(model) => {
+              setChannels(model.channels)
+              setRate(String(model.sample_rate_hz))
+              setAcquisitionMode('recognition')
+              setPage('Acquisition')
+            }}
+          />
         )}
         {page === 'Recordings' && (
           <>
@@ -395,127 +295,209 @@ export default function App() {
               >
                 Import demo recording
               </Button>
+              <Button
+                kind="ghost"
+                disabled={active || busy || !status}
+                onClick={() => setPage('Experiments')}
+              >
+                Open research workspace
+              </Button>
             </div>
-            <p className="description">
-              Recordings are saved in this computer’s application profile. Originals retain their
-              sample rate, channel count and source identity.
-            </p>
-            <div className="table-wrap">
-              <table>
-                <caption>Local recordings ({library.items.length})</caption>
-                <thead>
-                  <tr>
-                    {['Created / participant', 'Source', 'Signal', 'Status', 'Actions'].map(
-                      (label) => (
-                        <th key={label}>{label}</th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {library.items.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        {new Date(row.created_at).toLocaleString()}
-                        <small>
-                          {row.participant_key} · {row.purpose}
-                          {row.gesture ? ` / ${row.gesture}` : ''}
-                        </small>
-                      </td>
-                      <td>
-                        <Tag type={row.metadata.source_kind === 'synthetic' ? 'purple' : 'gray'}>
-                          {row.metadata.source_kind}
-                        </Tag>
-                      </td>
-                      <td>
-                        {row.metadata.channel_map.length} channels · {row.metadata.sample_rate_hz}{' '}
-                        Hz
-                        <small>
-                          {(row.sample_count / row.metadata.sample_rate_hz).toFixed(2)} s ·{' '}
-                          {row.sample_count.toLocaleString()} samples
-                        </small>
-                      </td>
-                      <td>{row.status}</td>
-                      <td>
-                        <div className="row-actions">
-                          <Button
-                            size="sm"
-                            kind="ghost"
-                            renderIcon={Play}
-                            disabled={active || busy || !row.sample_count}
-                            onClick={() => {
-                              setSignal(null)
-                              setPrediction(null)
-                              setPage('Acquisition')
-                              void act(() =>
-                                window.myocontrol.request('start_replay', { recording_id: row.id }),
-                              )
-                            }}
-                          >
-                            Replay
-                          </Button>
-                          <Button
-                            size="sm"
-                            kind="ghost"
-                            disabled={busy || row.status === 'recording'}
-                            onClick={() =>
-                              void act(() => window.myocontrol.exportRecording(row.id))
-                            }
-                          >
-                            Export
-                          </Button>
-                          <Button
-                            size="sm"
-                            kind="ghost"
-                            disabled={
-                              busy ||
-                              !sync.connected ||
-                              !['completed', 'stopped'].includes(row.status) ||
-                              !row.sample_count ||
-                              (!!row.operator_id && row.operator_id !== sync.operator_id)
-                            }
-                            onClick={() =>
-                              void act(() =>
-                                window.myocontrol.request('queue_upload', { recording_id: row.id }),
-                              )
-                            }
-                          >
-                            Sync
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!library.items.length && (
-                <p className="empty">
-                  No recordings yet. Capture a signal or import the synthetic demo.
+            <div className="actions" aria-label="Recording location">
+              <Button
+                size="sm"
+                kind={recordingScope === 'local' ? 'primary' : 'tertiary'}
+                onClick={() => setRecordingScope('local')}
+                aria-pressed={recordingScope === 'local'}
+              >
+                On this computer
+              </Button>
+              <Button
+                size="sm"
+                kind={recordingScope === 'cloud' ? 'primary' : 'tertiary'}
+                onClick={() => setRecordingScope('cloud')}
+                aria-pressed={recordingScope === 'cloud'}
+              >
+                In workspace
+              </Button>
+            </div>
+            {recordingScope === 'cloud' ? (
+              <CloudRecordings
+                connected={sync.connected}
+                operatorId={sync.operator_id}
+                disabled={active || busy || !status}
+                onAction={act}
+                onDownloaded={() => setRecordingScope('local')}
+              />
+            ) : (
+              <>
+                <p className="description">
+                  Recordings are saved in this computer’s application profile. Originals retain
+                  their sample rate, channel count and source identity.
                 </p>
-              )}
-            </div>
-            <PersonalCalibration
-              recordings={library.items}
-              disabled={active || busy || !status}
-              assessment={status?.model?.calibration}
-              onPrepare={(count) => {
-                setPurpose('calibration')
-                setDuration(6)
-                setChannels(count)
-                setRate('1000')
-                setPage('Acquisition')
-              }}
-              onTrain={(ids) =>
-                void act(async () => {
-                  const result = await window.myocontrol.request<{ model: { channels: number } }>(
-                    'train_personal_model',
-                    { recording_ids: ids },
-                  )
-                  setChannels(result.model.channels)
-                  setRate('1000')
-                })
-              }
-            />
+                <div className="recording-filters">
+                  <TextInput
+                    id="recording-search"
+                    labelText="Search recordings"
+                    placeholder="Participant, gesture or source"
+                    value={recordingSearch}
+                    onChange={(event) => setRecordingSearch(event.target.value)}
+                  />
+                  <Select
+                    id="recording-source-filter"
+                    labelText="Recording source"
+                    value={recordingSource}
+                    onChange={(event) => setRecordingSource(event.target.value)}
+                  >
+                    <SelectItem value="all" text="All sources" />
+                    <SelectItem value="device" text="Device recordings" />
+                    <SelectItem value="dataset" text="Dataset recordings" />
+                    <SelectItem value="synthetic" text="Synthetic demo" />
+                  </Select>
+                  <Select
+                    id="recording-session-filter"
+                    labelText="Recording session"
+                    value={recordingSession}
+                    onChange={(event) => setRecordingSession(event.target.value)}
+                  >
+                    <SelectItem value="all" text="All sessions" />
+                    <SelectItem value="unregistered" text="Unregistered sessions" />
+                    {sessions.map(([id, row]) => (
+                      <SelectItem
+                        key={id}
+                        value={id}
+                        text={`${row.participant_key} · ${new Date(row.created_at).toLocaleString()}`}
+                      />
+                    ))}
+                  </Select>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <caption>Local recordings ({shownRecordings.length})</caption>
+                    <thead>
+                      <tr>
+                        {['Recording / participant', 'Source', 'Signal', 'Status', 'Actions'].map(
+                          (label) => (
+                            <th key={label}>{label}</th>
+                          ),
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shownRecordings
+                        .slice(
+                          (recordingPage - 1) * recordingPageSize,
+                          recordingPage * recordingPageSize,
+                        )
+                        .map((row) => (
+                          <tr key={row.id}>
+                            <td>
+                              {row.display_name || new Date(row.created_at).toLocaleString()}
+                              <small>
+                                {row.participant_key} · {row.purpose}
+                                {row.gesture ? ` / ${row.gesture}` : ''}
+                              </small>
+                            </td>
+                            <td>
+                              <Tag
+                                type={row.metadata.source_kind === 'synthetic' ? 'purple' : 'gray'}
+                              >
+                                {row.metadata.source_kind}
+                              </Tag>
+                            </td>
+                            <td>
+                              {row.metadata.channel_map.length} channels ·{' '}
+                              {row.metadata.sample_rate_hz} Hz
+                              <small>
+                                {(row.sample_count / row.metadata.sample_rate_hz).toFixed(2)} s ·{' '}
+                                {row.sample_count.toLocaleString()} samples
+                              </small>
+                            </td>
+                            <td>{row.status}</td>
+                            <td>
+                              <div className="row-actions">
+                                <Button
+                                  size="sm"
+                                  kind="ghost"
+                                  disabled={row.status === 'recording' || !row.sample_count}
+                                  onClick={() => setInspecting(row)}
+                                >
+                                  Visualize
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  kind="ghost"
+                                  renderIcon={Play}
+                                  disabled={active || busy || !row.sample_count}
+                                  onClick={() => {
+                                    setSignal(null)
+                                    setPrediction(null)
+                                    setPage('Replay')
+                                    void act(() =>
+                                      window.myocontrol.request('start_replay', {
+                                        recording_id: row.id,
+                                      }),
+                                    )
+                                  }}
+                                >
+                                  Replay
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  kind="ghost"
+                                  disabled={busy || row.status === 'recording'}
+                                  onClick={() =>
+                                    void act(() => window.myocontrol.exportRecording(row.id))
+                                  }
+                                >
+                                  Export
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  kind="ghost"
+                                  disabled={
+                                    busy ||
+                                    !sync.connected ||
+                                    !['completed', 'stopped'].includes(row.status) ||
+                                    !row.sample_count ||
+                                    (!!row.operator_id && row.operator_id !== sync.operator_id)
+                                  }
+                                  onClick={() =>
+                                    void act(() =>
+                                      window.myocontrol.request('queue_upload', {
+                                        recording_id: row.id,
+                                      }),
+                                    )
+                                  }
+                                >
+                                  Sync
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                  <Pagination
+                    page={recordingPage}
+                    pageSize={recordingPageSize}
+                    pageSizes={[20, 50, 100]}
+                    totalItems={shownRecordings.length}
+                    onChange={({ page, pageSize }) => {
+                      setRecordingPage(page)
+                      setRecordingPageSize(pageSize)
+                    }}
+                  />
+                  {!shownRecordings.length && (
+                    <p className="empty">
+                      {library.items.length
+                        ? 'No recordings match these filters.'
+                        : 'No recordings yet. Capture a signal or import the synthetic demo.'}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </>
         )}
         {page === 'Cloud sync' && (
@@ -619,10 +601,57 @@ export default function App() {
               ) : (
                 <p className="empty">No uploads for this operator.</p>
               )}
+              <h3 className="research-queue-heading">Research reports</h3>
+              <p className="description">
+                Experiments, model files and computed evaluations queued from the research details.
+              </p>
+              {sync.research_entries?.length ? (
+                sync.research_entries.map((entry) => (
+                  <div className="sync-entry" key={entry.id}>
+                    <Tag
+                      type={
+                        entry.state === 'synced'
+                          ? 'green'
+                          : entry.state === 'pending' || entry.state === 'sending'
+                            ? 'blue'
+                            : 'red'
+                      }
+                    >
+                      {entry.state}
+                    </Tag>
+                    <span>Research report</span>
+                    <span>{entry.attempts} attempts</span>
+                    {entry.error && <p role="alert">{entry.error}</p>}
+                  </div>
+                ))
+              ) : (
+                <p className="empty">No research reports queued.</p>
+              )}
             </Tile>
           </div>
         )}
       </main>
+      {inspecting && (
+        <RecordingInspector
+          recording={inspecting}
+          onClose={() => setInspecting(null)}
+          onChanged={refresh}
+          disabled={active || busy}
+        />
+      )}
+      {choosingModel && (
+        <ModelPicker
+          disabled={active || busy || !status}
+          onClose={() => setChoosingModel(false)}
+          onAction={act}
+          onUseModel={(model) => {
+            setChannels(model.channels)
+            setRate(String(model.sample_rate_hz))
+            setAcquisitionMode('recognition')
+            if (page !== 'Personalisation' && page !== 'Replay') setPage('Acquisition')
+          }}
+        />
+      )}
     </>
   )
 }

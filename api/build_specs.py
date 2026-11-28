@@ -42,7 +42,7 @@ PARAMETER_EXAMPLES = {
     "session_id": uid(19),
     "x-operator-id": uid(11),
 }
-DESCRIPTION = "Implemented MyoControl API. Cloud registries are read-only. General training belongs to a local workstation; live acquisition/calibration belongs to Electron. Legacy Data/ML/replay operations are private single-host development APIs. Examples are synthetic; passwords/tokens/UUIDs/digests shown here are not live credentials or measured results."
+DESCRIPTION = "Implemented MyoControl API. Cloud registries expose owner-scoped reads and authenticated publication of locally computed research. General training belongs to a local workstation; live acquisition/calibration belongs to Electron. Legacy Data/ML/replay operations are private single-host development APIs. Examples are synthetic; passwords/tokens/UUIDs/digests shown here are not live credentials or measured results."
 
 
 def example(schema, spec):
@@ -386,6 +386,81 @@ def public_contract(gateway, services):
     result["components"]["schemas"].update(ml["components"]["schemas"])
     data = namespaced(services["data"], "Data_")
     result["components"]["schemas"].update(data["components"]["schemas"])
+    for suffix, method in (
+        ("", "post"),
+        ("", "get"),
+        ("/claim", "post"),
+        ("/{job_id}", "get"),
+        ("/{job_id}/heartbeat", "post"),
+        ("/{job_id}/complete", "post"),
+        ("/{job_id}/fail", "post"),
+    ):
+        source = deepcopy(ml["paths"]["/v1/research-jobs" + suffix][method])
+        target = result["paths"]["/cloud/v1/research-jobs" + suffix][method]
+        status = "201" if method == "post" and suffix == "" else "200"
+        target["responses"][status] = source["responses"][status]
+        if "requestBody" in source:
+            target["requestBody"] = source["requestBody"]
+    for suffix, model in (
+        ("", "OriginalRecordingPage"),
+        ("/{identifier}", "OriginalRecordingDetail"),
+        ("/{identifier}/preview", "OriginalRecordingPreview"),
+        ("/{identifier}/signal", "OriginalSignalWindow"),
+    ):
+        operation = result["paths"]["/cloud/v1/recordings/library" + suffix]["get"]
+        operation["responses"]["200"]["content"] = {
+            "application/json": {
+                "schema": {"$ref": "#/components/schemas/Data_" + model},
+                "example": deepcopy(MODELS[model]),
+            }
+        }
+    for suffix, method, status in (
+        ("", "post", "201"),
+        ("/{publication_id}", "get", "200"),
+    ):
+        operation = result["paths"]["/cloud/v1/research-publications" + suffix][method]
+        operation["responses"][status]["content"] = {
+            "application/json": {
+                "schema": {
+                    "$ref": "#/components/schemas/Ml_ResearchPublicationReceipt"
+                },
+                "example": deepcopy(MODELS["ResearchPublicationReceipt"]),
+            }
+        }
+        if method == "post":
+            operation["requestBody"] = {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Ml_ResearchPublication"
+                        },
+                        "example": deepcopy(MODELS["ResearchPublication"]),
+                    }
+                },
+            }
+            operation["responses"]["422"] = deepcopy(
+                ml["paths"]["/v1/research-publications"]["post"]["responses"]["422"]
+            )
+    result["paths"]["/cloud/v1/models/{model_id}/artifact"]["get"]["responses"]["200"][
+        "content"
+    ] = {
+        "application/json": {
+            "schema": {"$ref": "#/components/schemas/Ml_PublishedModelArtifact"},
+            "example": deepcopy(MODELS["PublishedModelArtifact"]),
+        }
+    }
+    for path, model in (
+        ("/cloud/v1/models/{model_id}/report", "PublishedResearchReport"),
+        ("/cloud/v1/models/{model_id}/package", "ModelSourcePackage"),
+        ("/cloud/v1/datasets/{dataset_id}", "PublishedDataset"),
+    ):
+        result["paths"][path]["get"]["responses"]["200"]["content"] = {
+            "application/json": {
+                "schema": {"$ref": "#/components/schemas/Ml_" + model},
+                "example": deepcopy(MODELS[model]),
+            }
+        }
     for suffix, method, status, model in (
         ("", "post", "201", "PublicationReceipt"),
         ("", "get", "200", "OwnedRecordingPage"),
@@ -449,7 +524,15 @@ def public_contract(gateway, services):
         result["components"]["schemas"].update(spec["components"]["schemas"])
         for path, item in spec["paths"].items():
             if (
-                path.startswith(("/v1/registry/", "/v1/client-recordings"))
+                path.startswith(
+                    (
+                        "/v1/registry/",
+                        "/v1/client-recordings",
+                        "/v1/research-publications",
+                        "/v1/research-documents",
+                        "/v1/research-jobs",
+                    )
+                )
                 or path == "/metrics/"
             ):
                 continue

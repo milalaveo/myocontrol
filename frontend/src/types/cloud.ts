@@ -14,6 +14,10 @@ export interface RegistryRow {
   rest_false_activation_rate?: number | null
   rest_missing_reason?: string | null
   execution_location?: string
+  source_kind?: string
+  dataset_name?: string
+  target_participant_key?: string | null
+  budget?: number | null
 }
 
 export interface RegistryPage {
@@ -56,6 +60,39 @@ export interface Recording {
   original_start_sample: number
   original_end_sample: number
   received_at: string
+  is_original?: boolean
+  completeness?: 'complete' | 'partial' | 'unknown'
+  original_recording_status?: 'completed' | 'stopped' | null
+  received_samples?: number
+  part_count?: number
+  gesture_codes?: string[]
+}
+
+export interface LabelledInterval {
+  gesture_code: string
+  repetition_key: string
+  start_sample: number
+  end_sample: number
+  role?: 'research' | 'source_train' | 'calibration' | 'test' | null
+  repetition?: number | null
+}
+
+export interface RecordingPreview {
+  recording: {
+    id: string
+    source_participant_key: string
+    sample_rate_hz: number
+    channel_map: number[]
+    source_kind: string
+    source_name: string
+    units: string
+    available_end_sample: number
+    completeness: string
+    original_recording_status?: 'completed' | 'stopped' | null
+  }
+  points: { sample: number; values: number[] }[]
+  stride: number
+  scope: string
 }
 
 export interface RecordingPage {

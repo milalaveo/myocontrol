@@ -33,6 +33,7 @@ from .schemas import (
 )
 from .models import SyntheticSplit
 from .publications import router as publications_router
+from .library import router as library_router
 from .storage import read_signal, save_signal
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -40,6 +41,7 @@ logger = logging.getLogger("data_protocol")
 logger.setLevel(logging.INFO)
 app = FastAPI(title="Data and Protocol API", version="0.1.0")
 app.include_router(publications_router)
+app.include_router(library_router)
 app.mount("/metrics", make_asgi_app())
 REQUESTS = Counter("data_protocol_requests_total", "HTTP requests", ["method", "route", "status"])
 LATENCY = Histogram("data_protocol_request_seconds", "HTTP request duration", ["method", "route"])

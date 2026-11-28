@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Button,
   DataTableSkeleton,
@@ -64,13 +64,13 @@ export default function RecordingsPage() {
     return () => controller.abort()
   }, [offset, refresh, session, expireSession])
 
-  async function download(id: string) {
+  async function download(id: string, original = false) {
     const controller = new AbortController()
     downloadController.current = controller
     setDownloading(id)
     setDownloadError('')
     try {
-      await downloadRecording(id, controller.signal)
+      await downloadRecording(id, controller.signal, original)
     } catch (error) {
       if (controller.signal.aborted) return
       if (error instanceof ApiError && error.status === 401) expireSession()
@@ -88,7 +88,7 @@ export default function RecordingsPage() {
           <h1 ref={heading} tabIndex={-1}>
             Recordings
           </h1>
-          <p className="supporting-text">Signal recordings synchronized from MyoControl Desktop.</p>
+          <p className="supporting-text">Saved signal recordings and their gesture labels.</p>
         </div>
         <Button
           kind="tertiary"
@@ -100,8 +100,8 @@ export default function RecordingsPage() {
         </Button>
       </div>
       <p className="supporting-text recordings-help">
-        Capture or import a recording in Electron, sign in with the same operator account, then
-        select Sync. Long recordings are uploaded in parts of up to 10,000 samples.
+        Record or import signals in Desktop, then sync them to this workspace. Open a recording to
+        inspect the signal and supplied gesture labels.
       </p>
       {downloadError && (
         <ErrorNotice title="Could not download recording" message={downloadError} />
@@ -135,7 +135,11 @@ export default function RecordingsPage() {
           </Tile>
         ) : (
           <TableContainer
-            title="Synced recording parts"
+            title={
+              state.page.items.some((row) => row.is_original)
+                ? 'Recordings'
+                : 'Synced recording parts'
+            }
             description="Original samples and channel mapping saved to your operator account."
           >
             <div className="table-scroll" role="region" aria-label="Recordings table" tabIndex={0}>
@@ -148,7 +152,7 @@ export default function RecordingsPage() {
                       'Channels',
                       'Signal',
                       'Received',
-                      'Download',
+                      'Actions',
                     ].map((label) => (
                       <TableHeader key={label}>{label}</TableHeader>
                     ))}
@@ -159,6 +163,13 @@ export default function RecordingsPage() {
                     <TableRow key={row.id}>
                       <TableCell>
                         <span>{row.source_participant_key}</span>
+                        {row.is_original && (
+                          <span className="recording-secondary">
+                            {row.completeness === 'complete'
+                              ? 'Upload complete'
+                              : 'Upload completeness not confirmed'}
+                          </span>
+                        )}
                         <span className="recording-secondary identifier" title={row.id}>
                           {row.id.slice(0, 8)}
                         </span>
@@ -184,13 +195,23 @@ export default function RecordingsPage() {
                       </TableCell>
                       <TableCell>{new Date(row.received_at).toLocaleString()}</TableCell>
                       <TableCell>
+                        {row.is_original && (
+                          <Link
+                            className="text-link recording-open"
+                            to={`/recordings/${encodeURIComponent(row.id)}`}
+                          >
+                            Open visualization
+                          </Link>
+                        )}
                         <Button
                           kind="ghost"
                           size="sm"
                           renderIcon={Download}
-                          disabled={!!downloading}
+                          disabled={
+                            !!downloading || (row.is_original && row.completeness !== 'complete')
+                          }
                           aria-label={`Download recording ${row.id}`}
-                          onClick={() => void download(row.id)}
+                          onClick={() => void download(row.id, row.is_original)}
                         >
                           JSON
                         </Button>

@@ -1,28 +1,43 @@
 import platform
+import json
 import threading
 import time
+import uuid
 
 from .acquisition.bitalino_source import BitalinoSource
 from .calibration.selection import summarize
 from .recognition.selection import ModelSelection
-from .signals import DEFAULT_CHANNELS, read_signal, validate_samples
+from .recognition.classifier import Classifier
+from .recognition.pretrained import PretrainedCatalog
+from .signals import DEFAULT_CHANNELS, read_signal, signal_digest, validate_samples
 from .storage.store import Store
 from .sync.client import CloudClient, CloudError
 from .sync.worker import SyncWorker
+from .research.service import ResearchService
+from .research.guided import GuidedCalibration
 
 
 class Engine:
-    def __init__(self, directory, emit, source_factory=BitalinoSource):
+    def __init__(
+        self, directory, emit, source_factory=BitalinoSource, pretrained_dir=None
+    ):
         self.store = Store(directory)
         self.emit = emit
         self.source_factory = source_factory
         self.sync = SyncWorker(self.store, emit)
+        self.research = ResearchService(self.store)
+        self.research.registry.recover_interrupted()
+        self.sync.research = self.research
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.pause_event = threading.Event()
         self.thread = None
         self.classifier = None
+        self.live_recording_id = None
+        self.live_recording_offset = 0
+        self.live_context = None
         self.model_selection = ModelSelection(self.store.directory)
+        self.pretrained = PretrainedCatalog(pretrained_dir)
         self.state = {
             "state": "idle",
             "mode": None,
@@ -31,15 +46,21 @@ class Engine:
             "command": "neutral",
             "message": "Ready",
             "recognition": "No model selected",
+            "recording_draft_id": None,
+            "recording_active": False,
         }
+        self.guided = GuidedCalibration(self)
 
         try:
             self.classifier = self.model_selection.restore()
             if self.classifier:
+                self.research.register_model_artifact(
+                    self.classifier.body, self.classifier.name
+                )
                 self.state["recognition"] = (
                     "Experimental normalized DB2 model restored; BITalino accuracy is unvalidated"
-                    if self.classifier.experimental else
-                    "Saved model loaded; input compatibility is checked at session start"
+                    if self.classifier.experimental
+                    else "Saved model loaded; input compatibility is checked at session start"
                 )
         except Exception:
             self.state["recognition"] = (
@@ -48,8 +69,20 @@ class Engine:
 
     def status(self):
         with self.lock:
+            guided = self.guided.status()
+            state = dict(self.state)
+            if (
+                self.guided.active
+                and guided
+                and guided["status"] == "running"
+                and state["state"] in {"idle", "failed"}
+            ):
+                state.update(
+                    state="connecting", mode="calibration", message=guided["message"]
+                )
             return {
-                **self.state,
+                **state,
+                "guided_session": guided,
                 "model": self.classifier.summary() if self.classifier else None,
                 "cloud": self.sync.status(),
                 "platform": platform.system(),
@@ -63,37 +96,385 @@ class Engine:
         return status
 
     def require_idle(self):
+        if self.guided.active and threading.current_thread() is not self.guided.thread:
+            raise ValueError("Stop the guided calibration session first")
         if self.thread and self.thread.is_alive():
             raise ValueError("Stop the current session first")
 
-    def import_recording(self, path, participant_key="local-import"):
+    def import_recording(self, path, participant_key=None):
         self.require_idle()
-        metadata, samples = read_signal(path)
-        identifier = self.store.create(metadata, participant_key)
+        metadata, samples, body = read_signal(path, include_document=True)
+        participant = participant_key or body.get("participant_key", "local-import")
+        purpose, gesture = body.get("purpose", "research"), body.get("gesture")
+        if gesture is not None and gesture not in {
+            "rest",
+            "fist",
+            "finger_spread",
+            "wrist_flexion",
+            "wrist_extension",
+        }:
+            raise ValueError("Imported gesture is not in the supported vocabulary")
+        terminal = body.get("status", "completed")
+        if terminal not in {"completed", "stopped", "failed", "interrupted"}:
+            raise ValueError("Only finalized recordings can be imported")
+        digest = signal_digest(metadata, [samples])
+        if body.get("original_sha256") and body["original_sha256"] != digest:
+            original_metadata = {**metadata, "sample_rate_hz": body["sample_rate_hz"]}
+            original_samples = body["samples"]
+            original_digest = signal_digest(original_metadata, [original_samples])
+            if body["original_sha256"] != original_digest:
+                raise ValueError(
+                    "Imported recording failed its original signal checksum"
+                )
+            metadata, samples, digest = (
+                original_metadata,
+                original_samples,
+                original_digest,
+            )
+        identifier = None
+        previous = None
+        if body.get("recording_id") is not None:
+            try:
+                identifier = str(uuid.UUID(body["recording_id"]))
+            except (ValueError, TypeError, AttributeError):
+                raise ValueError("Invalid original recording identity") from None
+            try:
+                previous = self.store.get(identifier)
+            except ValueError:
+                previous = None
+            if previous:
+                if previous["is_draft"]:
+                    raise ValueError(
+                        "Save or discard the existing recording draft before importing its identity"
+                    )
+                if (
+                    previous["sha256"] != digest
+                    or previous["metadata"] != metadata
+                    or previous["participant_key"] != participant
+                    or previous["gesture"] != gesture
+                    or previous["purpose"] != purpose
+                    or previous["status"] != terminal
+                ):
+                    raise ValueError(
+                        "Original recording identity conflicts with an existing local recording"
+                    )
+        segments = body.get("segments", [])
+        if not isinstance(segments, list) or len(segments) > 10000:
+            raise ValueError("Invalid recording annotation list")
+        validated_segments = []
+        last_end = 0
+        for segment in segments:
+            if not isinstance(segment, dict):
+                raise ValueError("Invalid recording annotation")
+            start, end = segment.get("start_sample"), segment.get("end_sample")
+            if (
+                type(start) is not int
+                or type(end) is not int
+                or start < last_end
+                or end <= start
+                or end > len(samples)
+                or segment.get("gesture")
+                not in {
+                    "rest",
+                    "fist",
+                    "finger_spread",
+                    "wrist_flexion",
+                    "wrist_extension",
+                }
+            ):
+                raise ValueError(
+                    "Imported annotations must be ordered, disjoint and inside the recording"
+                )
+            validated_segments.append(
+                {
+                    key: segment[key]
+                    for key in (
+                        "gesture",
+                        "start_sample",
+                        "end_sample",
+                        "role",
+                        "repetition",
+                    )
+                    if key in segment
+                }
+            )
+            last_end = end
+        if (
+            gesture is not None
+            and validated_segments
+            and (
+                validated_segments[0]["start_sample"] != 0
+                or validated_segments[-1]["end_sample"] != len(samples)
+                or any(segment["gesture"] != gesture for segment in validated_segments)
+                or any(
+                    left["end_sample"] != right["start_sample"]
+                    for left, right in zip(validated_segments, validated_segments[1:])
+                )
+            )
+        ):
+            raise ValueError(
+                "Whole-recording gesture disagrees with its annotation intervals"
+            )
+        if body.get("session_id") is not None:
+            try:
+                uuid.UUID(body["session_id"])
+            except (ValueError, TypeError, AttributeError):
+                raise ValueError("Invalid source session identity") from None
+        if previous:
+            try:
+                annotation = self.research.registry.get("annotations", identifier)
+            except ValueError:
+                annotation = {"segments": []}
+            if (
+                "segments" in body
+                and validated_segments != annotation.get("segments", [])
+            ) or (
+                body.get("session_id") is not None
+                and body["session_id"] != annotation.get("session_id")
+            ):
+                raise ValueError(
+                    "Original recording annotations conflict with the saved identity"
+                )
+            return previous
+        identifier = self.store.create(
+            metadata, participant, purpose, gesture, recording_id=identifier
+        )
         for start in range(0, len(samples), 1000):
             self.store.append(identifier, start, samples[start : start + 1000])
-        row = self.store.finish(identifier, "completed", "Imported recording")
+        row = self.store.finish(identifier, terminal, "Imported recording")
+        if validated_segments or gesture:
+            self.research.registry.put(
+                "annotations",
+                {
+                    "id": identifier,
+                    "original_recording_id": body.get(
+                        "original_recording_id", body.get("recording_id", identifier)
+                    ),
+                    "original_participant_key": body.get(
+                        "original_participant_key",
+                        body.get("participant_key", participant),
+                    ),
+                    "segments": validated_segments
+                    or [
+                        {
+                            "gesture": gesture,
+                            "start_sample": 0,
+                            "end_sample": len(samples),
+                            "role": purpose,
+                            "repetition": 1,
+                        }
+                    ],
+                    **(
+                        {"session_id": body["session_id"]}
+                        if isinstance(body.get("session_id"), str)
+                        else {}
+                    ),
+                },
+            )
         self.emit("recordings", {})
         return row
 
-    def load_model(self, path):
+    def load_model(self, path, name=None):
         self.require_idle()
-        self.classifier = self.model_selection.import_model(path)
+        classifier = Classifier(path)
+        self.research.register_model_artifact(classifier.body, name or classifier.name)
+        self.classifier = self.model_selection.import_model(path, name=name)
         self.publish(
             recognition=(
                 "Experimental normalized DB2 model loaded; BITalino accuracy is unvalidated"
-                if self.classifier.experimental else
-                "Model loaded; input compatibility is checked at session start"
+                if self.classifier.experimental
+                else "Model loaded; input compatibility is checked at session start"
             )
         )
+        self.emit("research", {})
         return self.classifier.summary()
+
+    def list_pretrained_models(self):
+        return self.pretrained.list()
+
+    def use_pretrained_model(self, catalog_id):
+        self.require_idle()
+        path, name = self.pretrained.select(self.research, catalog_id)
+        return self.load_model(path, name=name)
 
     def train_personal_model(self, recording_ids):
         self.require_idle()
         from .calibration.training import train_personal
+
         path, assessment = train_personal(self.store, recording_ids)
+        self.research.register_model_artifact(
+            json.loads(path.read_text(encoding="utf-8")), path.name, local_training=True
+        )
         self.load_model(path)
         return {"model": self.classifier.summary(), "assessment": assessment}
+
+    def research_library(self):
+        return self.research.library()
+
+    def prepare_demo(self):
+        self.require_idle()
+        library = self.research.prepare_demo()
+        self.emit("recordings", {})
+        self.emit("research", {})
+        return library
+
+    def create_research_dataset(
+        self, name, calibration_recording_ids, test_recording_ids
+    ):
+        self.require_idle()
+        dataset = self.research.create_dataset(
+            name, calibration_recording_ids, test_recording_ids
+        )
+        self.emit("research", {})
+        return dataset
+
+    def run_research(
+        self,
+        dataset_id,
+        condition="target_only",
+        budget=1,
+        name=None,
+        family="lda",
+        source_model_id=None,
+    ):
+        self.require_idle()
+        try:
+            return self.research.run(
+                dataset_id, condition, budget, name, family, source_model_id
+            )
+        finally:
+            self.emit("research", {})
+
+    def use_research_model(self, model_id):
+        model = self.research.registry.get("models", model_id)
+        return self.load_model(self.research.model_path(model_id), name=model["name"])
+
+    def research_detail(self, collection, id):
+        return self.research.registry.get(collection, id)
+
+    def research_page(self, collection, limit=50, offset=0, search=""):
+        page = self.research.registry.page(collection, limit, offset, search)
+        if collection == "models":
+            for model in page["items"]:
+                model["source_model_eligible"] = self.research.source_eligible(model)
+        return page
+
+    def recording_page(self, limit=50, offset=0, search=""):
+        page = self.store.page(limit, offset, search)
+        for row in page["items"]:
+            try:
+                annotation = self.research.registry.get("annotations", row["id"])
+                row["session_id"] = annotation.get("session_id")
+                row["dataset_role"] = (
+                    annotation.get("segments", [{}])[0].get("role")
+                    if annotation.get("segments")
+                    else None
+                )
+            except ValueError:
+                row["session_id"], row["dataset_role"] = None, None
+        return page
+
+    def evaluate_research_model(self, dataset_id, model_id, name=None):
+        self.require_idle()
+        try:
+            return self.research.evaluate(dataset_id, model_id, name)
+        finally:
+            self.emit("research", {})
+
+    def import_research_package(self, path):
+        self.require_idle()
+        model = self.research.import_package(path)
+        self.emit("research", {})
+        return model
+
+    def export_research_package(self, model_id, path):
+        return self.research.export_package(model_id, path)
+
+    def split_recording(self, recording_id):
+        self.require_idle()
+        rows = self.research.split_recording(recording_id)
+        self.emit("recordings", {})
+        return {"recordings": rows}
+
+    def recording_detail(self, recording_id, max_points=1000):
+        return self.research.recording_detail(recording_id, max_points)
+
+    def session_detail(self, session_id, max_points_per_recording=250):
+        return self.research.session_detail(session_id, max_points_per_recording)
+
+    def export_research_bundle(self, identifier):
+        return self.research.export_bundle(identifier)
+
+    def queue_research_upload(self, identifier):
+        credentials = self.sync.credentials
+        if not credentials:
+            raise ValueError(
+                "Sign in to bind this publication to your operator account"
+            )
+        bundle = self.research.export_bundle(identifier)
+        # Queue the evaluation run, which includes all fitting and parent dependencies.
+        run_id = (
+            bundle["results"][0]["run_id"]
+            if bundle["results"]
+            else bundle["publication_id"]
+        )
+        self.research.registry.queue_publication(run_id, credentials["operator_id"])
+        self.sync.wake.set()
+        return self.sync.status()
+
+    def start_guided_calibration(
+        self,
+        address,
+        participant_key,
+        budget=1,
+        test_repetitions=2,
+        channels=None,
+        duration_seconds=6,
+        rest_seconds=3,
+        prepare_seconds=3,
+        placement_note="",
+        review_each_repetition=False,
+    ):
+        return self.guided.start(
+            address,
+            participant_key,
+            budget,
+            test_repetitions,
+            channels,
+            duration_seconds,
+            rest_seconds,
+            prepare_seconds,
+            placement_note,
+            review_each_repetition=review_each_repetition,
+        )
+
+    def review_guided_repetition(self, recording_id, action):
+        return self.guided.review(recording_id, action)
+
+    def guided_calibration_status(self):
+        return self.guided.status()
+
+    def list_cloud_recordings(self, offset=0):
+        from .sync.library import CloudLibrary
+
+        self.require_idle()
+        if not self.sync.credentials:
+            raise ValueError("Sign in to browse workspace recordings")
+        return CloudLibrary(self.store, self.research).list(
+            self.sync.credentials, offset
+        )
+
+    def download_cloud_recording(self, recording_id):
+        from .sync.library import CloudLibrary
+
+        self.require_idle()
+        if not self.sync.credentials:
+            raise ValueError("Sign in to download a workspace recording")
+        result = CloudLibrary(self.store, self.research).download(
+            self.sync.credentials, recording_id
+        )
+        self.emit("recordings", {})
+        return result
 
     def clear_model(self):
         self.require_idle()
@@ -123,14 +504,69 @@ class Engine:
         duration_seconds=10,
         purpose="research",
         gesture=None,
+        draft=True,
+    ):
+        return self._start_device_session(
+            address,
+            participant_key,
+            sample_rate_hz,
+            channels,
+            duration_seconds,
+            purpose,
+            gesture,
+            draft=draft,
+            live=False,
+        )
+
+    def start_live_recognition(
+        self,
+        address,
+        participant_key,
+        sample_rate_hz=1000,
+        channels=None,
+        duration_seconds=None,
+    ):
+        return self._start_device_session(
+            address,
+            participant_key,
+            sample_rate_hz,
+            channels,
+            duration_seconds,
+            "research",
+            None,
+            draft=False,
+            live=True,
+        )
+
+    def _start_device_session(
+        self,
+        address,
+        participant_key,
+        sample_rate_hz,
+        channels,
+        duration_seconds,
+        purpose,
+        gesture,
+        *,
+        draft,
+        live
     ):
         self.require_idle()
-        channels = list(DEFAULT_CHANNELS) if channels is None else channels
+        if type(draft) is not bool:
+            raise ValueError("Draft flag must be boolean")
         if (
+            not isinstance(participant_key, str)
+            or not 1 <= len(participant_key.strip()) <= 100
+        ):
+            raise ValueError("Enter a participant pseudonym (1-100 characters)")
+        channels = list(DEFAULT_CHANNELS) if channels is None else channels
+        if not (live and duration_seconds is None) and (
             type(duration_seconds) not in {int, float}
             or not 1 <= duration_seconds <= 1800
         ):
-            raise ValueError("Recording duration must be 1–1800 seconds")
+            raise ValueError(
+                "Session duration must be 1-1800 seconds, or omitted for live recognition"
+            )
         source = self.source_factory(address, sample_rate_hz, channels)
         metadata = {
             "sample_rate_hz": float(sample_rate_hz),
@@ -140,13 +576,35 @@ class Engine:
             "source_version": "bitalino-python-1.2.6",
             "units": "ADC counts",
         }
-        identifier = self.store.create(metadata, participant_key, purpose, gesture)
+        if live:
+            compatible, message = self.prepare_recognition(metadata)
+            if not compatible:
+                raise ValueError(
+                    "Live recognition requires a compatible selected model: " + message
+                )
+        identifier = (
+            None
+            if live
+            else self.store.create(
+                metadata, participant_key, purpose, gesture, draft=draft
+            )
+        )
+        with self.lock:
+            self.live_context = (
+                {"metadata": metadata, "participant_key": participant_key.strip()}
+                if live
+                else None
+            )
+            self.live_recording_id = None
+            self.live_recording_offset = 0
         self.stop_event.clear()
         self.pause_event.clear()
         self.publish(
             state="connecting",
-            mode="capture",
+            mode="live" if live else "capture",
             recording_id=identifier,
+            recording_draft_id=identifier if draft else None,
+            recording_active=identifier is not None,
             sample_count=0,
             command="neutral",
             message="Connecting to BITalino",
@@ -154,12 +612,92 @@ class Engine:
         )
         self.thread = threading.Thread(
             target=self.capture,
-            args=(source, identifier, metadata, duration_seconds),
-            name="acquisition",
+            args=(source, identifier, metadata, duration_seconds, live),
+            name="live-recognition" if live else "acquisition",
             daemon=True,
         )
         self.thread.start()
         return self.status()
+
+    def start_live_recording(self):
+        with self.lock:
+            if (
+                self.state["mode"] != "live"
+                or self.state["state"] != "running"
+                or self.stop_event.is_set()
+                or not self.live_context
+            ):
+                raise ValueError("Start live recognition before recording its signals")
+            if self.live_recording_id is not None:
+                raise ValueError("Live session recording is already active")
+            identifier = self.store.create(
+                self.live_context["metadata"],
+                self.live_context["participant_key"],
+                draft=True,
+            )
+            self.live_recording_id, self.live_recording_offset = identifier, 0
+            self.state.update(
+                recording_id=identifier,
+                recording_draft_id=identifier,
+                recording_active=True,
+            )
+        self.emit("status", self.status())
+        self.emit("drafts", {})
+        return {"recording_id": identifier}
+
+    def _finish_live_recording(self, status, reason, require_active=False):
+        with self.lock:
+            identifier = self.live_recording_id
+            if identifier is None:
+                if require_active:
+                    raise ValueError("No live session recording is active")
+                return None
+            self.live_recording_id = None
+            self.live_recording_offset = 0
+            self.state.update(
+                recording_id=None, recording_draft_id=identifier, recording_active=False
+            )
+        row = self.store.finish(identifier, status, reason)
+        self.emit("drafts", {})
+        self.emit("status", self.status())
+        return row
+
+    def stop_live_recording(self):
+        return self._finish_live_recording(
+            "stopped",
+            "Operator stopped live session recording; recognition continues",
+            require_active=True,
+        )
+
+    def list_recording_drafts(self, limit=50, offset=0):
+        return self.store.drafts(limit, offset)
+
+    def save_recording_draft(self, recording_id, name=None):
+        row = self.store.save_draft(recording_id, name)
+        with self.lock:
+            if (
+                self.state["recording_draft_id"] == recording_id
+                and not self.state["recording_active"]
+            ):
+                self.state["recording_draft_id"] = None
+        self.emit("status", self.status())
+        self.emit("drafts", {})
+        self.emit("recordings", {})
+        return row
+
+    def discard_recording_draft(self, recording_id):
+        result = self.store.discard_draft(recording_id)
+        with self.lock:
+            if (
+                self.state["recording_draft_id"] == recording_id
+                and not self.state["recording_active"]
+            ):
+                self.state["recording_draft_id"] = None
+                if self.state["recording_id"] == recording_id:
+                    self.state["recording_id"] = None
+        self.emit("status", self.status())
+        self.emit("drafts", {})
+        return result
 
     def preview(self, identifier, start, metadata, samples, recognition):
         stride = max(1, len(samples) // 100)
@@ -185,22 +723,58 @@ class Engine:
                     break
                 self.emit("prediction", {"recording_id": identifier, **prediction})
 
-    def capture(self, source, identifier, metadata, duration):
+    def capture(self, source, identifier, metadata, duration, live=False):
         status, reason = "completed", "Requested duration completed"
         offset = 0
         try:
             source.open()
-            recognition, message = self.prepare_recognition(metadata)
-            self.publish(
-                state="running", message="Recording from BITalino", recognition=message
+            recognition, message = (
+                self.prepare_recognition(metadata)
+                if live
+                else (False, "Signal recording only")
             )
-            target_count = round(duration * metadata["sample_rate_hz"])
-            while not self.stop_event.is_set() and offset < target_count:
-                samples = validate_samples(source.read(), len(metadata["channel_map"]))[
-                    : target_count - offset
-                ]
-                self.store.append(identifier, offset, samples)
-                self.preview(identifier, offset, metadata, samples, recognition)
+            if live and not recognition:
+                raise ValueError(message)
+            self.publish(
+                state="running",
+                message=(
+                    "Live recognition from BITalino"
+                    if live
+                    else "Recording signals from BITalino"
+                ),
+                recognition=message,
+            )
+            target_count = (
+                None
+                if duration is None
+                else round(duration * metadata["sample_rate_hz"])
+            )
+            while not self.stop_event.is_set() and (
+                target_count is None or offset < target_count
+            ):
+                samples = validate_samples(source.read(), len(metadata["channel_map"]))
+                if target_count is not None:
+                    samples = samples[: target_count - offset]
+                event_identifier = identifier
+                if live:
+                    with self.lock:
+                        event_identifier = self.live_recording_id
+                        if event_identifier is not None:
+                            self.store.append(
+                                event_identifier, self.live_recording_offset, samples
+                            )
+                            self.live_recording_offset += len(samples)
+                else:
+                    self.store.append(identifier, offset, samples)
+                # Preview sample indices always describe the acquisition stream clock;
+                # saved live snippets have independent clocks beginning at zero.
+                self.preview(
+                    None if live else event_identifier,
+                    offset,
+                    metadata,
+                    samples,
+                    recognition,
+                )
                 offset += len(samples)
                 with self.lock:
                     self.state["sample_count"] = offset
@@ -217,23 +791,30 @@ class Engine:
                     "Device could not be closed cleanly; reconnect explicitly",
                 )
             try:
-                self.store.finish(identifier, status, reason)
+                if live:
+                    self._finish_live_recording(status, reason)
+                else:
+                    self.store.finish(identifier, status, reason)
             except Exception:
                 status, reason = (
                     "failed",
                     "Local storage could not finalize the recording; restart to recover stored samples",
                 )
+            with self.lock:
+                self.live_context = None
             self.publish(
                 state="failed" if status == "failed" else "idle",
                 command="neutral",
                 message=reason,
                 sample_count=offset,
+                recording_active=False,
             )
+            self.emit("drafts", {})
             self.emit("recordings", {})
 
     def start_replay(self, recording_id):
         self.require_idle()
-        row = self.store.get(recording_id)
+        row = self.store.require_saved(recording_id)
         if not row["sample_count"]:
             raise ValueError("The recording contains no samples")
         self.stop_event.clear()
@@ -243,6 +824,8 @@ class Engine:
             state="running",
             mode="replay",
             recording_id=recording_id,
+            recording_active=False,
+            recording_draft_id=None,
             sample_count=0,
             command="neutral",
             message="Replaying local recording",
@@ -296,13 +879,17 @@ class Engine:
                 )
 
     def stop(self):
-        self.stop_event.set()
-        self.pause_event.clear()
+        with self.lock:
+            self.guided.cancelled.set()
+            self.stop_event.set()
+            self.pause_event.clear()
         if self.thread and self.thread.is_alive():
             self.publish(
                 state="stopping", command="neutral", message="Stopping local session"
             )
             self.thread.join(4)
+        if self.guided.active and threading.current_thread() is not self.guided.thread:
+            self.guided.thread.join(4)
         return self.status()
 
     def pause(self):
@@ -319,6 +906,17 @@ class Engine:
 
     def recordings(self):
         rows = self.store.list()
+        for row in rows:
+            try:
+                annotation = self.research.registry.get("annotations", row["id"])
+                row["session_id"] = annotation.get("session_id")
+                row["dataset_role"] = (
+                    annotation.get("segments", [{}])[0].get("role")
+                    if annotation.get("segments")
+                    else None
+                )
+            except ValueError:
+                row["session_id"], row["dataset_role"] = None, None
         return {"items": rows, "calibration": summarize(rows)}
 
     def cloud_login(self, base, email, password):
@@ -376,9 +974,15 @@ class Engine:
         return {"connected": False}
 
     def queue_upload(self, recording_id):
+        from .sync.library import CloudLibrary
+
         credentials = self.sync.credentials
         if not credentials:
             raise ValueError("Sign in to bind this upload to your operator account")
+        if CloudLibrary(self.store, self.research).is_downloaded(
+            credentials["operator_id"], recording_id
+        ):
+            return self.sync.status()
         self.store.queue(recording_id, credentials["operator_id"])
         self.sync.wake.set()
         return self.sync.status()

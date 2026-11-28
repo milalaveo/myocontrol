@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Table,
   TableBody,
   TableCell,
@@ -18,10 +19,14 @@ export default function RegistryTable({
   collection,
   rows,
   onSelect,
+  selectedIds = [],
+  onToggle,
 }: {
   collection: Collection
   rows: RegistryRow[]
   onSelect: (id: string) => void
+  selectedIds?: string[]
+  onToggle?: (id: string) => void
 }) {
   const config = collections[collection]
   return (
@@ -30,7 +35,14 @@ export default function RegistryTable({
         <Table size="lg" aria-label={config.name}>
           <TableHead>
             <TableRow>
-              <TableHeader>{collection === 'models' ? 'Model' : 'ID'}</TableHeader>
+              {onToggle && <TableHeader>Compare</TableHeader>}
+              <TableHeader>
+                {collection === 'models'
+                  ? 'Model'
+                  : collection === 'runs'
+                    ? 'Experiment'
+                    : 'Evaluation'}
+              </TableHeader>
               <TableHeader>Family</TableHeader>
               <TableHeader>Condition</TableHeader>
               {collection === 'results' ? (
@@ -51,10 +63,36 @@ export default function RegistryTable({
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id}>
+                {onToggle && (
+                  <TableCell>
+                    <Checkbox
+                      id={`compare-${row.id}`}
+                      labelText={`Compare evaluation ${row.id}`}
+                      hideLabel
+                      checked={selectedIds.includes(row.id)}
+                      disabled={!selectedIds.includes(row.id) && selectedIds.length >= 6}
+                      onChange={() => onToggle(row.id)}
+                    />
+                  </TableCell>
+                )}
                 <TableCell title={row.id}>
-                  <span className={collection === 'models' ? undefined : 'identifier'}>
-                    {collection === 'models' ? row.name : row.id.slice(0, 8)}
+                  <span>
+                    {row.name || `${row.family.toUpperCase()} · ${readable(row.condition)}`}
                   </span>
+                  {collection !== 'models' && (
+                    <small className="recording-secondary identifier">{row.id.slice(0, 8)}</small>
+                  )}
+                  {row.target_participant_key && (
+                    <small className="recording-secondary">{row.target_participant_key}</small>
+                  )}
+                  {row.dataset_name && (
+                    <small className="recording-secondary">{row.dataset_name}</small>
+                  )}
+                  {row.source_kind === 'synthetic' && (
+                    <Tag type="purple" size="sm">
+                      Synthetic demo
+                    </Tag>
+                  )}
                 </TableCell>
                 <TableCell>{row.family.toUpperCase()}</TableCell>
                 <TableCell>{readable(row.condition)}</TableCell>

@@ -38,16 +38,16 @@ test('four-channel defaults, offline replay, persistence and renderer isolation'
         storage: Object.keys(localStorage),
       })),
     ).toEqual({ require: 'undefined', storage: [] })
-    await expect(page.getByRole('button', { name: 'Start capture', exact: true })).toBeDisabled()
-    await page.getByRole('button', { name: 'Import demo recording', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Start recording', exact: true })).toBeDisabled()
     await page.getByRole('button', { name: 'Recordings', exact: true }).click()
+    await page.getByRole('button', { name: 'Import demo recording', exact: true }).click()
     await expect(page.getByText('synthetic', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled()
     await page.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeEnabled()
-    await expect(page.getByText('Neutral', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Stop', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Replay', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Stop replay', exact: true }).click()
     await page.screenshot({ path: 'test-results/workspace.png' })
     await application.close()
     application = await launch()
@@ -159,9 +159,44 @@ test('sensor selector rescans without fake ports and remembers the explicit choi
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Enter port manually', exact: true }).click()
     await expect(page.getByLabel('Bluetooth serial port or manual address')).toHaveValue('COM254')
-    await expect(page.getByLabel('Application updates')).toContainText(
-      'Automatic updates are available in the installed Windows app.',
-    )
+    await expect(page.getByLabel('Application updates')).toHaveCount(0)
+    await expect(page.getByLabel('Application version')).toHaveText(/MyoControl \d+\.\d+\.\d+/)
+    // Exercise the real preload subscription without downloading or installing a package.
+    await application.evaluate(({ BrowserWindow, ipcMain }) => {
+      ipcMain.removeHandler('updates:install')
+      ipcMain.handle('updates:install', () => {
+        BrowserWindow.getAllWindows()[0].webContents.send('updates:status', {
+          phase: 'installing',
+          version: '0.1.0',
+          nextVersion: '0.2.999',
+          message: 'Closing the local runtime and restarting...',
+        })
+      })
+      BrowserWindow.getAllWindows()[0].webContents.send('updates:status', {
+        phase: 'downloading',
+        version: '0.1.0',
+        nextVersion: '0.2.999',
+        progress: 42,
+        message: 'Downloading update in the background...',
+      })
+    })
+    const updates = page.getByRole('region', { name: 'Application updates' })
+    await expect(updates).toContainText('MyoControl 0.2.999')
+    await expect(page.getByLabel('Application version')).toHaveText('MyoControl 0.1.0')
+    await expect(updates.getByRole('status')).toContainText('42%')
+    await expect(updates.getByRole('button', { name: 'Install update' })).toHaveCount(0)
+    await application.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.send('updates:status', {
+        phase: 'ready',
+        version: '0.1.0',
+        nextVersion: '0.2.999',
+        message: 'Update ready.',
+      })
+    })
+    await page.getByRole('button', { name: 'Recordings', exact: true }).click()
+    await expect(updates.getByRole('button', { name: 'Install update' })).toBeEnabled()
+    await updates.getByRole('button', { name: 'Install update' }).click()
+    await expect(updates).toContainText('Installing update')
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
   } finally {
     await application.close()
@@ -226,14 +261,13 @@ for gesture, amplitude in [('rest',[1.5,1.5]),('fist',[6,8]),('finger_spread',[3
     let page = await application.firstWindow()
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Recordings', exact: true }).click()
-    const train = page.getByRole('button', { name: 'Train and use personal model', exact: true })
-    await expect(train).toBeDisabled()
-    await page.getByRole('button', { name: 'Select latest 10 per gesture', exact: true }).click()
-    await expect(train).toBeEnabled()
-    await train.click()
-    await expect(page.getByLabel('Personal model evaluation')).toContainText(
-      '4 train / 1 test repetitions',
-    )
+    // Keep the earlier model API compatible while the UI now uses explicit fixed splits.
+    await page.evaluate(async () => {
+      const library = await window.myocontrol.request<import('../src/types').Library>('recordings')
+      await window.myocontrol.request('train_personal_model', {
+        recording_ids: library.items.map((row) => row.id),
+      })
+    })
     const initial = await page.evaluate(
       async () => (await window.myocontrol.request<import('../src/types').Status>('status')).model,
     )
@@ -247,6 +281,7 @@ for gesture, amplitude in [('rest',[1.5,1.5]),('fist',[6,8]),('finger_spread',[3
       async () => (await window.myocontrol.request<import('../src/types').Status>('status')).model,
     )
     expect(restored).toEqual(initial)
+    await page.getByRole('tab', { name: 'Live recognition', exact: true }).click()
     await page.getByRole('button', { name: 'Clear model', exact: true }).click()
     await expect
       .poll(() =>

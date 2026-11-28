@@ -1,0 +1,1722 @@
+{
+  "created_at": "2026-11-28T17:09:00.659959+00:00",
+  "fixed_test_snapshot_verified": true,
+  "format": "myocontrol-engineering-benchmark-v1",
+  "measurement_protocol": "One fresh sequential child process and temporary profile per family/budget. Import bundled compatible source packages without fitting source data. Measure separate algorithm probes and the actual persisted personalised application workflow on the same frozen test recordings. BLAS thread environment is fixed to 1; wall time reflects observed host load, not a guaranteed service level.",
+  "measurements": [
+    {
+      "budget_per_gesture": 1,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9"
+      ],
+      "calibration_windows": 87,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "lda",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0091,
+          "mean": 0.0049498,
+          "measured_calls": 1000,
+          "median": 0.0049,
+          "minimum": 0.0048,
+          "p95": 0.005,
+          "p99": 0.0066,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.1241,
+          "mean": 0.031604,
+          "measured_calls": 1000,
+          "median": 0.0313,
+          "minimum": 0.0309,
+          "p95": 0.0317,
+          "p99": 0.03481199999999999,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 0,
+        "adaptation_pool_windows": 0,
+        "canonical_json_bytes": 8686,
+        "saved_json_file_bytes": 13543
+      },
+      "model_sha256": "95e41b515fa422fb35dfd928f5a229fad6e87fbbd2cb78de145fb53d3a6220f4",
+      "process_id": 21276,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48570368,
+          "peak_rss_bytes": 61042688,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 47902720,
+          "peak_rss_bytes": 61042688,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30945280,
+          "peak_rss_bytes": 31543296,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.4513115999288857,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1259281
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "798bff6ffb906ad00314d9039053a3aa867463f3bd3489dceb69d484c35dce53",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.0006137000164017081,
+        "algorithm_batch_evaluation_and_metrics": 0.00018450000789016485,
+        "application_personalise_and_evaluate": 0.4967664999421686,
+        "child_measurement_total": 2.3540859998902306,
+        "load_verify_extract_calibration_and_test_features": 0.09185379999689758,
+        "prepare_demo": 1.6918946000514552
+      }
+    },
+    {
+      "budget_per_gesture": 2,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "b459e24e-51f8-58bb-8e2c-0667fc6edab1",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "d4319e5e-2e28-5990-b599-d96606991ed1",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9",
+        "80644c3f-ccbc-536e-82e8-b62c669dfb35"
+      ],
+      "calibration_windows": 174,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "lda",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0862,
+          "mean": 0.0053072,
+          "measured_calls": 1000,
+          "median": 0.0051,
+          "minimum": 0.005,
+          "p95": 0.0052,
+          "p99": 0.008101999999999998,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.2246,
+          "mean": 0.0327495,
+          "measured_calls": 1000,
+          "median": 0.0318,
+          "minimum": 0.031,
+          "p95": 0.035905,
+          "p99": 0.043303999999999995,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 0,
+        "adaptation_pool_windows": 0,
+        "canonical_json_bytes": 8759,
+        "saved_json_file_bytes": 13637
+      },
+      "model_sha256": "6789d5d7d9275a432610a58e5a945bad28a6d9107ab8e751471c239f9f88b271",
+      "process_id": 47720,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48484352,
+          "peak_rss_bytes": 61120512,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 46346240,
+          "peak_rss_bytes": 61120512,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30765056,
+          "peak_rss_bytes": 31330304,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.6610006999690086,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1272777
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "798bff6ffb906ad00314d9039053a3aa867463f3bd3489dceb69d484c35dce53",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.0009192000143229961,
+        "algorithm_batch_evaluation_and_metrics": 0.0003847000189125538,
+        "application_personalise_and_evaluate": 0.73073840001598,
+        "child_measurement_total": 2.7877807000186294,
+        "load_verify_extract_calibration_and_test_features": 0.18809940002392977,
+        "prepare_demo": 1.791249300003983
+      }
+    },
+    {
+      "budget_per_gesture": 3,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "b459e24e-51f8-58bb-8e2c-0667fc6edab1",
+        "aaa7400a-ca2d-5615-bc97-52f6015e4755",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "d4319e5e-2e28-5990-b599-d96606991ed1",
+        "552211c3-8d09-53cb-96ff-816f42d1228d",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9",
+        "80644c3f-ccbc-536e-82e8-b62c669dfb35",
+        "a1dc9fec-29ca-5d04-9bb7-520199dc1fa3"
+      ],
+      "calibration_windows": 261,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "lda",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0096,
+          "mean": 0.0050022,
+          "measured_calls": 1000,
+          "median": 0.005,
+          "minimum": 0.0049,
+          "p95": 0.0051,
+          "p99": 0.0052,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.1719,
+          "mean": 0.032684,
+          "measured_calls": 1000,
+          "median": 0.0313,
+          "minimum": 0.0306,
+          "p95": 0.03764499999999996,
+          "p99": 0.0669999999999999,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 0,
+        "adaptation_pool_windows": 0,
+        "canonical_json_bytes": 8873,
+        "saved_json_file_bytes": 13772
+      },
+      "model_sha256": "999599c31371ef75cb339f3babb23a89c935ce15ce796f7561ab39ce398c7e21",
+      "process_id": 26504,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 47054848,
+          "peak_rss_bytes": 61022208,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 46739456,
+          "peak_rss_bytes": 61022208,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30818304,
+          "peak_rss_bytes": 31412224,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.7747594999382272,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1280793
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "798bff6ffb906ad00314d9039053a3aa867463f3bd3489dceb69d484c35dce53",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.0007063000230118632,
+        "algorithm_batch_evaluation_and_metrics": 0.0001919999485835433,
+        "application_personalise_and_evaluate": 0.8292437000200152,
+        "child_measurement_total": 2.8141435999423265,
+        "load_verify_extract_calibration_and_test_features": 0.15467530000023544,
+        "prepare_demo": 1.7522967000259086
+      }
+    },
+    {
+      "budget_per_gesture": 1,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9"
+      ],
+      "calibration_windows": 87,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "svm",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0391,
+          "mean": 0.005530100000000001,
+          "measured_calls": 1000,
+          "median": 0.005,
+          "minimum": 0.0049,
+          "p95": 0.01,
+          "p99": 0.0101,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.2375,
+          "mean": 0.0339479,
+          "measured_calls": 1000,
+          "median": 0.0319,
+          "minimum": 0.0312,
+          "p95": 0.0381,
+          "p99": 0.08941099999999998,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 51399,
+        "adaptation_pool_windows": 384,
+        "canonical_json_bytes": 53582,
+        "saved_json_file_bytes": 99616
+      },
+      "model_sha256": "47f1545708e2128a03d0b079bedb18d311fd816b2ad29b1c514ff27e8f82c3f7",
+      "process_id": 57724,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48058368,
+          "peak_rss_bytes": 60870656,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 46096384,
+          "peak_rss_bytes": 60870656,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30711808,
+          "peak_rss_bytes": 31191040,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.5191245999885723,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1330160
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "bbe58db0f6ae136596d4a2c3d64fc8968902e96afc3e9ce80257f9a88b95a24f",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.009243999957107008,
+        "algorithm_batch_evaluation_and_metrics": 0.00024970003869384527,
+        "application_personalise_and_evaluate": 0.5796198999742046,
+        "child_measurement_total": 2.760838199988939,
+        "load_verify_extract_calibration_and_test_features": 0.09323990007396787,
+        "prepare_demo": 1.9944644999923185
+      }
+    },
+    {
+      "budget_per_gesture": 2,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "b459e24e-51f8-58bb-8e2c-0667fc6edab1",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "d4319e5e-2e28-5990-b599-d96606991ed1",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9",
+        "80644c3f-ccbc-536e-82e8-b62c669dfb35"
+      ],
+      "calibration_windows": 174,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "svm",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.1555,
+          "mean": 0.005488799999999999,
+          "measured_calls": 1000,
+          "median": 0.0051,
+          "minimum": 0.005,
+          "p95": 0.0053,
+          "p99": 0.00930999999999999,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.1587,
+          "mean": 0.032984099999999995,
+          "measured_calls": 1000,
+          "median": 0.0315,
+          "minimum": 0.031,
+          "p95": 0.033809999999999986,
+          "p99": 0.07304199999999995,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 51399,
+        "adaptation_pool_windows": 384,
+        "canonical_json_bytes": 53698,
+        "saved_json_file_bytes": 99753
+      },
+      "model_sha256": "d64f1b852e3f796d76dc6699bde2cf31e490673b8e462299d9bb07dd788bae72",
+      "process_id": 20420,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48472064,
+          "peak_rss_bytes": 60907520,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 46252032,
+          "peak_rss_bytes": 60907520,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 31268864,
+          "peak_rss_bytes": 31502336,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.6777359000407159,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1341890
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "bbe58db0f6ae136596d4a2c3d64fc8968902e96afc3e9ce80257f9a88b95a24f",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.009510100004263222,
+        "algorithm_batch_evaluation_and_metrics": 0.00016579998191446066,
+        "application_personalise_and_evaluate": 0.7289369000354782,
+        "child_measurement_total": 2.710578699945472,
+        "load_verify_extract_calibration_and_test_features": 0.12685160001274198,
+        "prepare_demo": 1.760184200014919
+      }
+    },
+    {
+      "budget_per_gesture": 3,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "b459e24e-51f8-58bb-8e2c-0667fc6edab1",
+        "aaa7400a-ca2d-5615-bc97-52f6015e4755",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "d4319e5e-2e28-5990-b599-d96606991ed1",
+        "552211c3-8d09-53cb-96ff-816f42d1228d",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9",
+        "80644c3f-ccbc-536e-82e8-b62c669dfb35",
+        "a1dc9fec-29ca-5d04-9bb7-520199dc1fa3"
+      ],
+      "calibration_windows": 261,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "svm",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0587,
+          "mean": 0.0075393000000000005,
+          "measured_calls": 1000,
+          "median": 0.0078,
+          "minimum": 0.0048,
+          "p95": 0.0083,
+          "p99": 0.023516999999999986,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.2146,
+          "mean": 0.0465299,
+          "measured_calls": 1000,
+          "median": 0.038400000000000004,
+          "minimum": 0.0307,
+          "p95": 0.07825499999999995,
+          "p99": 0.13735999999999995,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 51399,
+        "adaptation_pool_windows": 384,
+        "canonical_json_bytes": 53817,
+        "saved_json_file_bytes": 99893
+      },
+      "model_sha256": "16590fcbcb1068f4a0352c0f8ece5d61cd88e9841de820b49d53f3269c2f00ba",
+      "process_id": 65360,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48173056,
+          "peak_rss_bytes": 60907520,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 46985216,
+          "peak_rss_bytes": 60907520,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30953472,
+          "peak_rss_bytes": 31522816,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 1.0050229999469593,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1349970
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "bbe58db0f6ae136596d4a2c3d64fc8968902e96afc3e9ce80257f9a88b95a24f",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.010951500036753714,
+        "algorithm_batch_evaluation_and_metrics": 0.0001813999842852354,
+        "application_personalise_and_evaluate": 1.0627565999748185,
+        "child_measurement_total": 3.50895779998973,
+        "load_verify_extract_calibration_and_test_features": 0.165521000046283,
+        "prepare_demo": 2.1682560000335798
+      }
+    },
+    {
+      "budget_per_gesture": 1,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9"
+      ],
+      "calibration_windows": 87,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "mlp",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0644,
+          "mean": 0.0078508,
+          "measured_calls": 1000,
+          "median": 0.0075,
+          "minimum": 0.0074,
+          "p95": 0.0088,
+          "p99": 0.010301,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.1957,
+          "mean": 0.035857299999999995,
+          "measured_calls": 1000,
+          "median": 0.035,
+          "minimum": 0.0335,
+          "p95": 0.038105,
+          "p99": 0.04603899999999996,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 51399,
+        "adaptation_pool_windows": 384,
+        "canonical_json_bytes": 56774,
+        "saved_json_file_bytes": 105044
+      },
+      "model_sha256": "e02b333ed2ea67e02b49086c31b75b3a28d4f64417ec00b26e63b87036607683",
+      "process_id": 55752,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48824320,
+          "peak_rss_bytes": 60968960,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 48263168,
+          "peak_rss_bytes": 60968960,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30810112,
+          "peak_rss_bytes": 31395840,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.5589295999379829,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1336850
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "e2be0aba64403d2f69f10a20ccd9fae3e04b5ea9688adb16eec87f21158bd9fb",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.015332099981606007,
+        "algorithm_batch_evaluation_and_metrics": 0.0001697000116109848,
+        "application_personalise_and_evaluate": 0.6080768000101671,
+        "child_measurement_total": 2.472820399911143,
+        "load_verify_extract_calibration_and_test_features": 0.09191640000790358,
+        "prepare_demo": 1.6751465999986976
+      }
+    },
+    {
+      "budget_per_gesture": 2,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "b459e24e-51f8-58bb-8e2c-0667fc6edab1",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "d4319e5e-2e28-5990-b599-d96606991ed1",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9",
+        "80644c3f-ccbc-536e-82e8-b62c669dfb35"
+      ],
+      "calibration_windows": 174,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "mlp",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0537,
+          "mean": 0.008480699999999999,
+          "measured_calls": 1000,
+          "median": 0.0077,
+          "minimum": 0.0075,
+          "p95": 0.0123,
+          "p99": 0.013805999999999994,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.1104,
+          "mean": 0.0354169,
+          "measured_calls": 1000,
+          "median": 0.0347,
+          "minimum": 0.0341,
+          "p95": 0.0364,
+          "p99": 0.05003099999999997,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 51399,
+        "adaptation_pool_windows": 384,
+        "canonical_json_bytes": 56885,
+        "saved_json_file_bytes": 105176
+      },
+      "model_sha256": "3382c8c12032e06fc1aa344c6d5d65079e75a7d3ed39536316a08c56ecbdb708",
+      "process_id": 1468,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48492544,
+          "peak_rss_bytes": 61284352,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 47128576,
+          "peak_rss_bytes": 61284352,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30875648,
+          "peak_rss_bytes": 31485952,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.7197154000168666,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1349245
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "e2be0aba64403d2f69f10a20ccd9fae3e04b5ea9688adb16eec87f21158bd9fb",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.017049799906089902,
+        "algorithm_batch_evaluation_and_metrics": 0.0001786000793799758,
+        "application_personalise_and_evaluate": 0.7796147000044584,
+        "child_measurement_total": 2.792223099968396,
+        "load_verify_extract_calibration_and_test_features": 0.12726340000517666,
+        "prepare_demo": 1.7794069000519812
+      }
+    },
+    {
+      "budget_per_gesture": 3,
+      "calibration_recording_ids": [
+        "9cc31404-fe51-5ddb-8cb7-d4b66dfc72cf",
+        "b459e24e-51f8-58bb-8e2c-0667fc6edab1",
+        "aaa7400a-ca2d-5615-bc97-52f6015e4755",
+        "db045b02-315e-50f0-881d-e7d6fe87dd29",
+        "d4319e5e-2e28-5990-b599-d96606991ed1",
+        "552211c3-8d09-53cb-96ff-816f42d1228d",
+        "b20f2857-e1b8-51b3-913e-d4cb36cc72b9",
+        "80644c3f-ccbc-536e-82e8-b62c669dfb35",
+        "a1dc9fec-29ca-5d04-9bb7-520199dc1fa3"
+      ],
+      "calibration_windows": 261,
+      "condition": "personalised",
+      "dataset_id": "51ef029a-b3c0-5c08-89f7-2f02045b966b",
+      "dataset_sha256": "bf8ad057363aa180bd2f5df40670f7cc6351c030de82c14d6ae867be840c4ad3",
+      "environment": {
+        "blas_thread_environment": {
+          "MKL_NUM_THREADS": "1",
+          "NUMEXPR_NUM_THREADS": "1",
+          "OMP_NUM_THREADS": "1",
+          "OPENBLAS_NUM_THREADS": "1"
+        },
+        "machine": "AMD64",
+        "numpy": "2.2.6",
+        "platform": "Windows-11-10.0.26200-SP0",
+        "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+        "python": "3.12.6"
+      },
+      "family": "mlp",
+      "latency": {
+        "boundary": "Sequential CPU calls on fixed 200 ms synthetic windows; 100 ms protocol step. Includes Python call/array checks and class selection; excludes acquisition/window accumulation, debounce, transport, Electron rendering and physical actuation. Artifact validation and 32 warmup calls occur outside the timed calls.",
+        "cached_classifier_from_precomputed_features": {
+          "maximum": 0.0367,
+          "mean": 0.0089,
+          "measured_calls": 1000,
+          "median": 0.0078,
+          "minimum": 0.0076,
+          "p95": 0.0124,
+          "p99": 0.01960999999999999,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        },
+        "window_dc_features_and_cached_classifier": {
+          "maximum": 0.3532,
+          "mean": 0.0422026,
+          "measured_calls": 1000,
+          "median": 0.0348,
+          "minimum": 0.0339,
+          "p95": 0.06541999999999998,
+          "p99": 0.111301,
+          "unit": "milliseconds",
+          "warmup_calls": 32
+        }
+      },
+      "metrics": {
+        "accuracy": 1.0,
+        "balanced_accuracy": 1.0,
+        "class_order": [
+          "rest",
+          "fist",
+          "finger_spread"
+        ],
+        "confusion_matrix": [
+          [
+            58,
+            0,
+            0
+          ],
+          [
+            0,
+            58,
+            0
+          ],
+          [
+            0,
+            0,
+            58
+          ]
+        ],
+        "macro_f1": 1.0,
+        "per_class": [
+          {
+            "class_code": "rest",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "fist",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          },
+          {
+            "class_code": "finger_spread",
+            "f1": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "support": 58
+          }
+        ],
+        "rest_false_activation_rate": 0.0,
+        "rest_missing_reason": null,
+        "test_windows": 174
+      },
+      "model_package": {
+        "adaptation_pool_canonical_json_bytes": 51399,
+        "adaptation_pool_windows": 384,
+        "canonical_json_bytes": 57001,
+        "saved_json_file_bytes": 105313
+      },
+      "model_sha256": "f5c60e5037e4859f5ef0c85067619bfa8239472190c547b4f2dd5086387bc15f",
+      "process_id": 61384,
+      "process_memory": {
+        "after_all_probes": {
+          "current_rss_bytes": 48373760,
+          "peak_rss_bytes": 60846080,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "after_demo_and_feature_preparation": {
+          "current_rss_bytes": 46403584,
+          "peak_rss_bytes": 60846080,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "at_measurement_start": {
+          "current_rss_bytes": 30986240,
+          "peak_rss_bytes": 31318016,
+          "source": "Windows GetProcessMemoryInfo.PeakWorkingSetSize (bytes)"
+        },
+        "boundary": "Fresh child process lifetime high-water RSS, including Python/NumPy imports, SQLite/demo preparation, feature arrays, standalone probes, application execution and latency probes. Not isolated adaptation allocation, not Electron/parent RSS, and not device memory."
+      },
+      "python_execution_measurements": {
+        "elapsed_seconds": 0.9047839000122622,
+        "memory_boundary": "Python allocations during fitting and evaluation; excludes native allocations and process RSS",
+        "peak_python_allocated_bytes": 1357434
+      },
+      "seed": 7,
+      "source_kind": "synthetic",
+      "source_model_sha256": "e2be0aba64403d2f69f10a20ccd9fae3e04b5ea9688adb16eec87f21158bd9fb",
+      "status": "succeeded",
+      "test_recordings": [
+        {
+          "gesture": "rest",
+          "recording_id": "ef377291-f8f6-5cbc-bfcd-db31efc10168",
+          "repetition": 4,
+          "sha256": "c6d06ece3b2e1a24917c079c37413b40af89f0747fbdce2cd3f1f90bb5fa0fd0"
+        },
+        {
+          "gesture": "rest",
+          "recording_id": "c2a5265a-3d1a-539b-b8e0-a3e13c266ca9",
+          "repetition": 5,
+          "sha256": "c219dfaea8ed84f78b06364ed7a5c68c6ad57f7bc4622bcd625048dd52ac782a"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "81004721-c68e-5e53-9d8b-5ee5042aef52",
+          "repetition": 4,
+          "sha256": "9e6078e4744a49882fb996a5756c2fc8794c4d7fedacedf82e5149558cf1398e"
+        },
+        {
+          "gesture": "fist",
+          "recording_id": "02ee0f53-e700-5ab9-94ea-eb8f478e2422",
+          "repetition": 5,
+          "sha256": "15b7cfd70fad682b7b4afacebe481d8818fd32bb9b3712bd466581f7e327846f"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "43695373-2716-5aee-87ae-5078c17c8591",
+          "repetition": 4,
+          "sha256": "42d59a8ab7926f5d85ca611653982515475d64035450c200a5ef4a9826af72cf"
+        },
+        {
+          "gesture": "finger_spread",
+          "recording_id": "04bf4b43-83f8-55f2-b72d-25def394d172",
+          "repetition": 5,
+          "sha256": "48faaecb7c63d5d072ab77c699b7824a6dff755873c49f99bb5dc60c56b2c895"
+        }
+      ],
+      "test_snapshot_sha256": "d206a742b0b2365ed99e13cdb519a64aeaefa6578a388f63fbe24a5ccb8fbd43",
+      "test_windows": 174,
+      "timings_seconds": {
+        "algorithm_adaptation": 0.018449599971063435,
+        "algorithm_batch_evaluation_and_metrics": 0.00018360000103712082,
+        "application_personalise_and_evaluate": 0.9604801000095904,
+        "child_measurement_total": 3.2582119000144303,
+        "load_verify_extract_calibration_and_test_features": 0.16476019995752722,
+        "prepare_demo": 2.020099800080061
+      }
+    }
+  ],
+  "parent_duration_seconds": 27.74837090005167,
+  "scope": "Synthetic demo engineering benchmark on this host; not measured EMG recognition quality or physical hardware end-to-end latency. No network, acquisition device or Electron process is invoked.",
+  "seed": 7,
+  "status": "succeeded"
+}

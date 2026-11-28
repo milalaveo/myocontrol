@@ -1,13 +1,16 @@
 import os
 from uuid import UUID
+from typing import Annotated
+from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 
 from .identity import principal
 
 router = APIRouter(prefix="/cloud/v1/recordings", tags=["desktop recordings"])
+RecordingKey = Annotated[str, Path(min_length=1, max_length=120)]
 
 
 async def forward(request, actor, suffix="", params=None):
@@ -72,6 +75,56 @@ async def listing(
     actor=Depends(principal),
 ):
     return await forward(request, actor, params={"limit": limit, "offset": offset})
+
+
+@router.get("/library")
+async def library(
+    request: Request,
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    actor=Depends(principal),
+):
+    return await forward(
+        request, actor, "/library", params={"limit": limit, "offset": offset}
+    )
+
+
+@router.get("/library/{identifier}")
+async def library_detail(
+    identifier: RecordingKey, request: Request, actor=Depends(principal)
+):
+    return await forward(request, actor, "/library/" + quote(identifier, safe=""))
+
+
+@router.get("/library/{identifier}/preview")
+async def library_preview(
+    identifier: RecordingKey,
+    request: Request,
+    max_points: int = Query(1500, ge=100, le=3000),
+    actor=Depends(principal),
+):
+    return await forward(
+        request,
+        actor,
+        "/library/" + quote(identifier, safe="") + "/preview",
+        params={"max_points": max_points},
+    )
+
+
+@router.get("/library/{identifier}/signal")
+async def library_signal(
+    identifier: RecordingKey,
+    request: Request,
+    start_sample: int = Query(0, ge=0),
+    limit: int = Query(10000, ge=1, le=10000),
+    actor=Depends(principal),
+):
+    return await forward(
+        request,
+        actor,
+        "/library/" + quote(identifier, safe="") + "/signal",
+        params={"start_sample": start_sample, "limit": limit},
+    )
 
 
 @router.get("/{recording_id}/signal")

@@ -20,56 +20,50 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: data_protocol; Type: SCHEMA; Schema: -; Owner: -
+-- Name: data_protocol; Type: SCHEMA; Schema: -; Owner: workflow_review
 --
 
 CREATE SCHEMA data_protocol;
 
 
+ALTER SCHEMA data_protocol OWNER TO workflow_review;
+
 --
--- Name: identity; Type: SCHEMA; Schema: -; Owner: -
+-- Name: identity; Type: SCHEMA; Schema: -; Owner: workflow_review
 --
 
 CREATE SCHEMA identity;
 
 
+ALTER SCHEMA identity OWNER TO workflow_review;
+
 --
--- Name: SCHEMA identity; Type: COMMENT; Schema: -; Owner: -
+-- Name: SCHEMA identity; Type: COMMENT; Schema: -; Owner: workflow_review
 --
 
 COMMENT ON SCHEMA identity IS 'Cloud identity persistence; HTTP authentication and offline grants require application implementation.';
 
 
 --
--- Name: ml_experiments; Type: SCHEMA; Schema: -; Owner: -
+-- Name: ml_experiments; Type: SCHEMA; Schema: -; Owner: workflow_review
 --
 
 CREATE SCHEMA ml_experiments;
 
 
---
--- Name: public; Type: SCHEMA; Schema: -; Owner: -
---
-
-CREATE SCHEMA IF NOT EXISTS public;
-
+ALTER SCHEMA ml_experiments OWNER TO workflow_review;
 
 --
--- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
---
-
-COMMENT ON SCHEMA public IS 'standard public schema';
-
-
---
--- Name: recognition; Type: SCHEMA; Schema: -; Owner: -
+-- Name: recognition; Type: SCHEMA; Schema: -; Owner: workflow_review
 --
 
 CREATE SCHEMA recognition;
 
 
+ALTER SCHEMA recognition OWNER TO workflow_review;
+
 --
--- Name: guard_calibration_item(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_calibration_item(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_calibration_item() RETURNS trigger
@@ -95,8 +89,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_calibration_item() OWNER TO workflow_review;
+
 --
--- Name: guard_calibration_subset(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_calibration_subset(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_calibration_subset() RETURNS trigger
@@ -148,8 +144,24 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_calibration_subset() OWNER TO workflow_review;
+
 --
--- Name: guard_manifest_membership(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_client_recording_metadata(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
+--
+
+CREATE FUNCTION data_protocol.guard_client_recording_metadata() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RAISE EXCEPTION 'Original recording length is immutable';
+END $$;
+
+
+ALTER FUNCTION data_protocol.guard_client_recording_metadata() OWNER TO workflow_review;
+
+--
+-- Name: guard_manifest_membership(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_manifest_membership() RETURNS trigger
@@ -177,8 +189,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_manifest_membership() OWNER TO workflow_review;
+
 --
--- Name: guard_publication_metadata(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_publication_metadata(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_publication_metadata() RETURNS trigger
@@ -190,8 +204,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_publication_metadata() OWNER TO workflow_review;
+
 --
--- Name: guard_research_dependencies(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_research_dependencies(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_research_dependencies() RETURNS trigger
@@ -211,8 +227,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_research_dependencies() OWNER TO workflow_review;
+
 --
--- Name: guard_research_manifest(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_research_manifest(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_research_manifest() RETURNS trigger
@@ -255,8 +273,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_research_manifest() OWNER TO workflow_review;
+
 --
--- Name: guard_split_recording(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_split_recording(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_split_recording() RETURNS trigger
@@ -271,8 +291,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_split_recording() OWNER TO workflow_review;
+
 --
--- Name: guard_synthetic_split(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: guard_synthetic_split(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.guard_synthetic_split() RETURNS trigger
@@ -283,8 +305,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.guard_synthetic_split() OWNER TO workflow_review;
+
 --
--- Name: register_client_recording(uuid, uuid, uuid, uuid, text); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: register_client_recording(uuid, uuid, uuid, uuid, text); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.register_client_recording(p_operator uuid, p_client uuid, p_local uuid, p_recording uuid, p_hash text) RETURNS uuid
@@ -304,8 +328,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.register_client_recording(p_operator uuid, p_client uuid, p_local uuid, p_recording uuid, p_hash text) OWNER TO workflow_review;
+
 --
--- Name: research_split_conflicts(uuid); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: research_split_conflicts(uuid); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.research_split_conflicts(p_manifest uuid) RETURNS TABLE(unit_id uuid, conflicting_unit_id uuid, reason text)
@@ -323,8 +349,10 @@ CREATE FUNCTION data_protocol.research_split_conflicts(p_manifest uuid) RETURNS 
 $$;
 
 
+ALTER FUNCTION data_protocol.research_split_conflicts(p_manifest uuid) OWNER TO workflow_review;
+
 --
--- Name: validate_protocol_gestures(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: validate_protocol_gestures(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.validate_protocol_gestures() RETURNS trigger
@@ -339,8 +367,10 @@ BEGIN
 END $_$;
 
 
+ALTER FUNCTION data_protocol.validate_protocol_gestures() OWNER TO workflow_review;
+
 --
--- Name: validate_segment(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: validate_segment(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.validate_segment() RETURNS trigger
@@ -355,8 +385,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.validate_segment() OWNER TO workflow_review;
+
 --
--- Name: validate_synthetic_split(); Type: FUNCTION; Schema: data_protocol; Owner: -
+-- Name: validate_synthetic_split(); Type: FUNCTION; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE FUNCTION data_protocol.validate_synthetic_split() RETURNS trigger
@@ -379,8 +411,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION data_protocol.validate_synthetic_split() OWNER TO workflow_review;
+
 --
--- Name: guard_access_session(); Type: FUNCTION; Schema: identity; Owner: -
+-- Name: guard_access_session(); Type: FUNCTION; Schema: identity; Owner: workflow_review
 --
 
 CREATE FUNCTION identity.guard_access_session() RETURNS trigger
@@ -403,8 +437,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION identity.guard_access_session() OWNER TO workflow_review;
+
 --
--- Name: guard_client(); Type: FUNCTION; Schema: identity; Owner: -
+-- Name: guard_client(); Type: FUNCTION; Schema: identity; Owner: workflow_review
 --
 
 CREATE FUNCTION identity.guard_client() RETURNS trigger
@@ -421,8 +457,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION identity.guard_client() OWNER TO workflow_review;
+
 --
--- Name: touch_operator(); Type: FUNCTION; Schema: identity; Owner: -
+-- Name: touch_operator(); Type: FUNCTION; Schema: identity; Owner: workflow_review
 --
 
 CREATE FUNCTION identity.touch_operator() RETURNS trigger
@@ -436,8 +474,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION identity.touch_operator() OWNER TO workflow_review;
+
 --
--- Name: claim_experiment(uuid, uuid, text, text, integer); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: claim_experiment(uuid, uuid, text, text, integer); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.claim_experiment(p_operator uuid, p_worker uuid, p_lease_sha256 text, p_location text, p_seconds integer DEFAULT 120) RETURNS uuid
@@ -459,8 +499,10 @@ BEGIN
 END $_$;
 
 
+ALTER FUNCTION ml_experiments.claim_experiment(p_operator uuid, p_worker uuid, p_lease_sha256 text, p_location text, p_seconds integer) OWNER TO workflow_review;
+
 --
--- Name: finish_experiment(uuid, uuid, text, text, text); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: finish_experiment(uuid, uuid, text, text, text); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.finish_experiment(p_run uuid, p_worker uuid, p_hash text, p_status text, p_error text DEFAULT NULL::text) RETURNS void
@@ -474,8 +516,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.finish_experiment(p_run uuid, p_worker uuid, p_hash text, p_status text, p_error text) OWNER TO workflow_review;
+
 --
--- Name: guard_evaluation_members(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_evaluation_members(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_evaluation_members() RETURNS trigger
@@ -502,8 +546,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_evaluation_members() OWNER TO workflow_review;
+
 --
--- Name: guard_experiment_run(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_experiment_run(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_experiment_run() RETURNS trigger
@@ -517,8 +563,8 @@ BEGIN
         IF NEW.parent_model_id IS NOT NULL THEN
             SELECT r.* INTO parent_run FROM ml_experiments.model_versions m JOIN ml_experiments.experiment_runs r ON r.id = m.run_id
             WHERE m.id = NEW.parent_model_id AND m.state = 'published';
-            IF NOT FOUND OR (parent_run.operator_id, parent_run.family, parent_run.condition, parent_run.manifest_id, parent_run.manifest_sha256, parent_run.feature_contract)
-                IS DISTINCT FROM (NEW.operator_id, NEW.family, 'source_only'::text, NEW.manifest_id, NEW.manifest_sha256, NEW.feature_contract) THEN
+            IF NOT FOUND OR (parent_run.operator_id, parent_run.family, parent_run.condition, parent_run.feature_contract)
+                IS DISTINCT FROM (NEW.operator_id, NEW.family, 'source_only'::text, NEW.feature_contract) THEN
                 RAISE EXCEPTION 'Incompatible source parent';
             END IF;
         END IF;
@@ -547,8 +593,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_experiment_run() OWNER TO workflow_review;
+
 --
--- Name: guard_model_members(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_model_members(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_model_members() RETURNS trigger
@@ -567,8 +615,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_model_members() OWNER TO workflow_review;
+
 --
--- Name: guard_model_version(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_model_version(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_model_version() RETURNS trigger
@@ -617,8 +667,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_model_version() OWNER TO workflow_review;
+
 --
--- Name: guard_registry_artifact(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_registry_artifact(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_registry_artifact() RETURNS trigger
@@ -634,8 +686,24 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_registry_artifact() OWNER TO workflow_review;
+
 --
--- Name: guard_source_lda_run(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_research_publication(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE FUNCTION ml_experiments.guard_research_publication() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RAISE EXCEPTION 'Published research documents and receipts are immutable';
+END $$;
+
+
+ALTER FUNCTION ml_experiments.guard_research_publication() OWNER TO workflow_review;
+
+--
+-- Name: guard_source_lda_run(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_source_lda_run() RETURNS trigger
@@ -663,8 +731,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_source_lda_run() OWNER TO workflow_review;
+
 --
--- Name: guard_trace_context(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_trace_context(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.guard_trace_context() RETURNS trigger
@@ -678,8 +748,33 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.guard_trace_context() OWNER TO workflow_review;
+
 --
--- Name: heartbeat_experiment(uuid, uuid, text, integer); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: guard_workstation_job(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE FUNCTION ml_experiments.guard_workstation_job() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Workstation job history is immutable'; END IF;
+ IF OLD.status IN ('succeeded','failed','interrupted') THEN RAISE EXCEPTION 'Terminal workstation jobs are immutable'; END IF;
+ IF (NEW.id,NEW.operator_id,NEW.submission_key,NEW.retry_of_id,NEW.specification,NEW.payload_sha256,NEW.created_at)
+   IS DISTINCT FROM (OLD.id,OLD.operator_id,OLD.submission_key,OLD.retry_of_id,OLD.specification,OLD.payload_sha256,OLD.created_at)
+ THEN RAISE EXCEPTION 'Workstation job identity and inputs are immutable'; END IF;
+ IF OLD.status='queued' AND NEW.status<>'running' THEN RAISE EXCEPTION 'A job must be claimed before completion'; END IF;
+ IF OLD.status='running' AND ((NEW.worker_client_id,NEW.claim_id,NEW.lease_sha256,NEW.started_at)
+   IS DISTINCT FROM (OLD.worker_client_id,OLD.claim_id,OLD.lease_sha256,OLD.started_at) OR NEW.status='queued')
+ THEN RAISE EXCEPTION 'A running job cannot change its worker or return to the queue'; END IF;
+ RETURN NEW;
+END $$;
+
+
+ALTER FUNCTION ml_experiments.guard_workstation_job() OWNER TO workflow_review;
+
+--
+-- Name: heartbeat_experiment(uuid, uuid, text, integer); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.heartbeat_experiment(p_run uuid, p_worker uuid, p_hash text, p_seconds integer DEFAULT 120) RETURNS void
@@ -694,8 +789,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.heartbeat_experiment(p_run uuid, p_worker uuid, p_hash text, p_seconds integer) OWNER TO workflow_review;
+
 --
--- Name: interrupt_expired_experiments(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: interrupt_expired_experiments(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.interrupt_expired_experiments() RETURNS bigint
@@ -710,8 +807,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.interrupt_expired_experiments() OWNER TO workflow_review;
+
 --
--- Name: set_model_checksum(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: set_model_checksum(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.set_model_checksum() RETURNS trigger
@@ -725,8 +824,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.set_model_checksum() OWNER TO workflow_review;
+
 --
--- Name: validate_run_output(); Type: FUNCTION; Schema: ml_experiments; Owner: -
+-- Name: validate_run_output(); Type: FUNCTION; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE FUNCTION ml_experiments.validate_run_output() RETURNS trigger
@@ -748,11 +849,19 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Successful evaluation requires matching metrics'; END IF;
     SELECT x.* INTO mr FROM ml_experiments.model_versions m JOIN ml_experiments.experiment_runs x ON x.id = m.run_id
     WHERE m.id = e.model_id AND m.state = 'published';
-    IF NOT FOUND OR (mr.operator_id, mr.family, mr.condition, mr.manifest_id, mr.manifest_sha256, mr.feature_contract, mr.calibration_subset_id)
-        IS DISTINCT FROM (r.operator_id, r.family, r.condition, r.manifest_id, r.manifest_sha256, r.feature_contract, r.calibration_subset_id) THEN
-        RAISE EXCEPTION 'Evaluation model and frozen conditions are incompatible';
+    IF NOT FOUND OR (mr.operator_id, mr.family, mr.condition, mr.feature_contract)
+        IS DISTINCT FROM (r.operator_id, r.family, r.condition, r.feature_contract) THEN
+        RAISE EXCEPTION 'Evaluation model owner, family, condition or features are incompatible';
     END IF;
-    IF mr.target_participant_id IS NOT NULL AND mr.target_participant_id <> r.target_participant_id THEN RAISE EXCEPTION 'Model target mismatch'; END IF;
+    IF r.parameters->'evaluation_only' IS DISTINCT FROM 'true'::jsonb THEN
+        IF (mr.manifest_id,mr.manifest_sha256,mr.calibration_subset_id)
+            IS DISTINCT FROM (r.manifest_id,r.manifest_sha256,r.calibration_subset_id) THEN
+            RAISE EXCEPTION 'Evaluation model and frozen conditions are incompatible';
+        END IF;
+        IF mr.target_participant_id IS NOT NULL AND mr.target_participant_id <> r.target_participant_id THEN
+            RAISE EXCEPTION 'Model target mismatch';
+        END IF;
+    END IF;
     SELECT count(*) INTO n FROM ml_experiments.model_classes WHERE model_id = e.model_id;
     IF (SELECT count(*) FROM ml_experiments.confusion_counts WHERE evaluation_id = e.id) <> n*n THEN
         RAISE EXCEPTION 'Confusion matrix must contain every class pair including zeros';
@@ -782,8 +891,10 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION ml_experiments.validate_run_output() OWNER TO workflow_review;
+
 --
--- Name: guard_desktop_session(); Type: FUNCTION; Schema: recognition; Owner: -
+-- Name: guard_desktop_session(); Type: FUNCTION; Schema: recognition; Owner: workflow_review
 --
 
 CREATE FUNCTION recognition.guard_desktop_session() RETURNS trigger
@@ -794,12 +905,14 @@ BEGIN
 END $$;
 
 
+ALTER FUNCTION recognition.guard_desktop_session() OWNER TO workflow_review;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- Name: calibration_items; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: calibration_items; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.calibration_items (
@@ -808,8 +921,10 @@ CREATE TABLE data_protocol.calibration_items (
 );
 
 
+ALTER TABLE data_protocol.calibration_items OWNER TO workflow_review;
+
 --
--- Name: labelled_segments; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: labelled_segments; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.labelled_segments (
@@ -826,8 +941,10 @@ CREATE TABLE data_protocol.labelled_segments (
 );
 
 
+ALTER TABLE data_protocol.labelled_segments OWNER TO workflow_review;
+
 --
--- Name: manifest_units; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: manifest_units; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.manifest_units (
@@ -842,8 +959,10 @@ CREATE TABLE data_protocol.manifest_units (
 );
 
 
+ALTER TABLE data_protocol.manifest_units OWNER TO workflow_review;
+
 --
--- Name: recordings; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: recordings; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.recordings (
@@ -860,15 +979,17 @@ CREATE TABLE data_protocol.recordings (
 );
 
 
+ALTER TABLE data_protocol.recordings OWNER TO workflow_review;
+
 --
--- Name: COLUMN recordings.channel_count; Type: COMMENT; Schema: data_protocol; Owner: -
+-- Name: COLUMN recordings.channel_count; Type: COMMENT; Schema: data_protocol; Owner: workflow_review
 --
 
 COMMENT ON COLUMN data_protocol.recordings.channel_count IS 'Actual stored sample width. Legacy ingestion and ML remain four-channel; desktop acquisition never pads missing channels.';
 
 
 --
--- Name: calibration_durations; Type: VIEW; Schema: data_protocol; Owner: -
+-- Name: calibration_durations; Type: VIEW; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE VIEW data_protocol.calibration_durations AS
@@ -893,8 +1014,10 @@ CREATE VIEW data_protocol.calibration_durations AS
   GROUP BY intervals.subset_id, intervals.gesture_code;
 
 
+ALTER VIEW data_protocol.calibration_durations OWNER TO workflow_review;
+
 --
--- Name: calibration_subsets; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: calibration_subsets; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.calibration_subsets (
@@ -912,8 +1035,10 @@ CREATE TABLE data_protocol.calibration_subsets (
 );
 
 
+ALTER TABLE data_protocol.calibration_subsets OWNER TO workflow_review;
+
 --
--- Name: client_publications; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: client_publications; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.client_publications (
@@ -928,8 +1053,30 @@ CREATE TABLE data_protocol.client_publications (
 );
 
 
+ALTER TABLE data_protocol.client_publications OWNER TO workflow_review;
+
 --
--- Name: manifest_participants; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: client_recording_metadata; Type: TABLE; Schema: data_protocol; Owner: workflow_review
+--
+
+CREATE TABLE data_protocol.client_recording_metadata (
+    operator_id uuid NOT NULL,
+    original_signal_key text NOT NULL,
+    original_sample_count bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    original_recording_status text,
+    original_annotations jsonb,
+    CONSTRAINT client_recording_metadata_original_annotations_check CHECK (((original_annotations IS NULL) OR ((jsonb_typeof(original_annotations) = 'object'::text) AND (octet_length((original_annotations)::text) <= 262144)))),
+    CONSTRAINT client_recording_metadata_original_recording_status_check CHECK ((original_recording_status = ANY (ARRAY['completed'::text, 'stopped'::text]))),
+    CONSTRAINT client_recording_metadata_original_sample_count_check CHECK (((original_sample_count >= 1) AND (original_sample_count <= 100000000))),
+    CONSTRAINT client_recording_metadata_original_signal_key_check CHECK (((length(original_signal_key) >= 1) AND (length(original_signal_key) <= 120)))
+);
+
+
+ALTER TABLE data_protocol.client_recording_metadata OWNER TO workflow_review;
+
+--
+-- Name: manifest_participants; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.manifest_participants (
@@ -940,8 +1087,10 @@ CREATE TABLE data_protocol.manifest_participants (
 );
 
 
+ALTER TABLE data_protocol.manifest_participants OWNER TO workflow_review;
+
 --
--- Name: participants; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: participants; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.participants (
@@ -951,8 +1100,10 @@ CREATE TABLE data_protocol.participants (
 );
 
 
+ALTER TABLE data_protocol.participants OWNER TO workflow_review;
+
 --
--- Name: protocol_versions; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: protocol_versions; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.protocol_versions (
@@ -965,8 +1116,10 @@ CREATE TABLE data_protocol.protocol_versions (
 );
 
 
+ALTER TABLE data_protocol.protocol_versions OWNER TO workflow_review;
+
 --
--- Name: recording_provenance; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: recording_provenance; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.recording_provenance (
@@ -998,15 +1151,17 @@ CREATE TABLE data_protocol.recording_provenance (
 );
 
 
+ALTER TABLE data_protocol.recording_provenance OWNER TO workflow_review;
+
 --
--- Name: TABLE recording_provenance; Type: COMMENT; Schema: data_protocol; Owner: -
+-- Name: TABLE recording_provenance; Type: COMMENT; Schema: data_protocol; Owner: workflow_review
 --
 
 COMMENT ON TABLE data_protocol.recording_provenance IS 'New publication metadata; legacy synthetic recordings are not retroactively asserted research-ready. Byte/identity and transformation validation belongs to ingestion.';
 
 
 --
--- Name: research_manifests; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: research_manifests; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.research_manifests (
@@ -1023,8 +1178,10 @@ CREATE TABLE data_protocol.research_manifests (
 );
 
 
+ALTER TABLE data_protocol.research_manifests OWNER TO workflow_review;
+
 --
--- Name: synthetic_splits; Type: TABLE; Schema: data_protocol; Owner: -
+-- Name: synthetic_splits; Type: TABLE; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TABLE data_protocol.synthetic_splits (
@@ -1037,8 +1194,10 @@ CREATE TABLE data_protocol.synthetic_splits (
 );
 
 
+ALTER TABLE data_protocol.synthetic_splits OWNER TO workflow_review;
+
 --
--- Name: access_sessions; Type: TABLE; Schema: identity; Owner: -
+-- Name: access_sessions; Type: TABLE; Schema: identity; Owner: workflow_review
 --
 
 CREATE TABLE identity.access_sessions (
@@ -1058,15 +1217,17 @@ CREATE TABLE identity.access_sessions (
 );
 
 
+ALTER TABLE identity.access_sessions OWNER TO workflow_review;
+
 --
--- Name: COLUMN access_sessions.token_sha256; Type: COMMENT; Schema: identity; Owner: -
+-- Name: COLUMN access_sessions.token_sha256; Type: COMMENT; Schema: identity; Owner: workflow_review
 --
 
 COMMENT ON COLUMN identity.access_sessions.token_sha256 IS 'Digest of a high-entropy opaque token. Never store raw bearer/refresh tokens.';
 
 
 --
--- Name: clients; Type: TABLE; Schema: identity; Owner: -
+-- Name: clients; Type: TABLE; Schema: identity; Owner: workflow_review
 --
 
 CREATE TABLE identity.clients (
@@ -1084,8 +1245,10 @@ CREATE TABLE identity.clients (
 );
 
 
+ALTER TABLE identity.clients OWNER TO workflow_review;
+
 --
--- Name: operators; Type: TABLE; Schema: identity; Owner: -
+-- Name: operators; Type: TABLE; Schema: identity; Owner: workflow_review
 --
 
 CREATE TABLE identity.operators (
@@ -1105,15 +1268,17 @@ CREATE TABLE identity.operators (
 );
 
 
+ALTER TABLE identity.operators OWNER TO workflow_review;
+
 --
--- Name: COLUMN operators.password_hash; Type: COMMENT; Schema: identity; Owner: -
+-- Name: COLUMN operators.password_hash; Type: COMMENT; Schema: identity; Owner: workflow_review
 --
 
 COMMENT ON COLUMN identity.operators.password_hash IS 'Encoded Argon2id hash; service must validate algorithm parameters and never accept this value from an untrusted client.';
 
 
 --
--- Name: operator_directory; Type: VIEW; Schema: identity; Owner: -
+-- Name: operator_directory; Type: VIEW; Schema: identity; Owner: workflow_review
 --
 
 CREATE VIEW identity.operator_directory AS
@@ -1125,8 +1290,10 @@ CREATE VIEW identity.operator_directory AS
    FROM identity.operators;
 
 
+ALTER VIEW identity.operator_directory OWNER TO workflow_review;
+
 --
--- Name: valid_session_ids; Type: VIEW; Schema: identity; Owner: -
+-- Name: valid_session_ids; Type: VIEW; Schema: identity; Owner: workflow_review
 --
 
 CREATE VIEW identity.valid_session_ids AS
@@ -1141,8 +1308,10 @@ CREATE VIEW identity.valid_session_ids AS
   WHERE ((o.state = 'active'::text) AND (s.revoked_at IS NULL) AND (s.expires_at > CURRENT_TIMESTAMP) AND ((s.client_id IS NULL) OR ((c.state = 'active'::text) AND (c.kind = s.scope))));
 
 
+ALTER VIEW identity.valid_session_ids OWNER TO workflow_review;
+
 --
--- Name: artifacts; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: artifacts; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.artifacts (
@@ -1164,15 +1333,17 @@ CREATE TABLE ml_experiments.artifacts (
 );
 
 
+ALTER TABLE ml_experiments.artifacts OWNER TO workflow_review;
+
 --
--- Name: COLUMN artifacts.verified_at; Type: COMMENT; Schema: ml_experiments; Owner: -
+-- Name: COLUMN artifacts.verified_at; Type: COMMENT; Schema: ml_experiments; Owner: workflow_review
 --
 
 COMMENT ON COLUMN ml_experiments.artifacts.verified_at IS 'Trusted storage verification attestation, not proof of bytes by PostgreSQL.';
 
 
 --
--- Name: confusion_counts; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: confusion_counts; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.confusion_counts (
@@ -1185,8 +1356,10 @@ CREATE TABLE ml_experiments.confusion_counts (
 );
 
 
+ALTER TABLE ml_experiments.confusion_counts OWNER TO workflow_review;
+
 --
--- Name: evaluations; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: evaluations; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.evaluations (
@@ -1204,8 +1377,10 @@ CREATE TABLE ml_experiments.evaluations (
 );
 
 
+ALTER TABLE ml_experiments.evaluations OWNER TO workflow_review;
+
 --
--- Name: experiment_runs; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.experiment_runs (
@@ -1238,7 +1413,7 @@ CREATE TABLE ml_experiments.experiment_runs (
     completed_at timestamp with time zone,
     error text,
     CONSTRAINT experiment_runs_check CHECK ((((condition = 'source_only'::text) AND (calibration_subset_id IS NULL)) OR ((condition <> 'source_only'::text) AND (calibration_subset_id IS NOT NULL) AND (target_participant_id IS NOT NULL)))),
-    CONSTRAINT experiment_runs_check1 CHECK ((((kind = 'source_train'::text) AND (condition = 'source_only'::text) AND (execution_location = 'local_workstation'::text)) OR ((kind = 'personalise'::text) AND (condition = 'personalised'::text)) OR ((kind = 'target_train'::text) AND (condition = 'target_only'::text)) OR (kind = 'evaluate'::text))),
+    CONSTRAINT experiment_runs_check1 CHECK ((((kind = 'source_train'::text) AND (condition = 'source_only'::text) AND (execution_location = 'local_workstation'::text)) OR ((kind = 'import_model'::text) AND (condition = 'source_only'::text) AND ((parameters ->> 'training_provenance'::text) = 'unknown'::text)) OR ((kind = 'personalise'::text) AND (condition = 'personalised'::text)) OR ((kind = 'target_train'::text) AND (condition = 'target_only'::text)) OR (kind = 'evaluate'::text))),
     CONSTRAINT experiment_runs_check2 CHECK ((((kind = 'personalise'::text) AND (parent_model_id IS NOT NULL)) OR ((kind <> 'personalise'::text) AND (parent_model_id IS NULL)))),
     CONSTRAINT experiment_runs_check3 CHECK ((((kind = 'evaluate'::text) AND (evaluated_model_id IS NOT NULL) AND (target_participant_id IS NOT NULL)) OR ((kind <> 'evaluate'::text) AND (evaluated_model_id IS NULL)))),
     CONSTRAINT experiment_runs_check4 CHECK ((((status = 'queued'::text) AND (started_at IS NULL) AND (heartbeat_at IS NULL) AND (lease_expires_at IS NULL) AND (worker_client_id IS NULL) AND (lease_sha256 IS NULL) AND (completed_at IS NULL) AND (error IS NULL)) OR ((status <> 'queued'::text) AND (worker_client_id IS NOT NULL) AND (lease_sha256 IS NOT NULL) AND (started_at IS NOT NULL) AND (heartbeat_at IS NOT NULL) AND (lease_expires_at IS NOT NULL) AND (heartbeat_at >= started_at) AND (lease_expires_at > heartbeat_at) AND (((status = 'running'::text) AND (completed_at IS NULL) AND (error IS NULL)) OR ((status = 'succeeded'::text) AND (completed_at IS NOT NULL) AND (completed_at >= started_at) AND (error IS NULL)) OR ((status = ANY (ARRAY['failed'::text, 'interrupted'::text])) AND (completed_at IS NOT NULL) AND (completed_at >= started_at) AND (error IS NOT NULL) AND (length(btrim(error)) > 0)))))),
@@ -1247,25 +1422,28 @@ CREATE TABLE ml_experiments.experiment_runs (
     CONSTRAINT experiment_runs_family_check CHECK ((family = ANY (ARRAY['lda'::text, 'svm'::text, 'mlp'::text]))),
     CONSTRAINT experiment_runs_feature_contract_check CHECK (((jsonb_typeof(feature_contract) = 'object'::text) AND (feature_contract ? 'version'::text) AND (jsonb_typeof((feature_contract -> 'version'::text)) = 'string'::text) AND (length(btrim((feature_contract ->> 'version'::text))) > 0))),
     CONSTRAINT experiment_runs_input_snapshot_check CHECK ((jsonb_typeof(input_snapshot) = 'object'::text)),
-    CONSTRAINT experiment_runs_kind_check CHECK ((kind = ANY (ARRAY['source_train'::text, 'personalise'::text, 'target_train'::text, 'evaluate'::text]))),
+    CONSTRAINT experiment_runs_kind_check CHECK ((kind = ANY (ARRAY['source_train'::text, 'personalise'::text, 'target_train'::text, 'evaluate'::text, 'import_model'::text]))),
     CONSTRAINT experiment_runs_lease_sha256_check CHECK ((lease_sha256 ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT experiment_runs_manifest_sha256_check CHECK ((manifest_sha256 ~ '^[0-9a-f]{64}$'::text)),
     CONSTRAINT experiment_runs_parameters_check CHECK ((jsonb_typeof(parameters) = 'object'::text)),
     CONSTRAINT experiment_runs_software_version_check CHECK ((length(btrim(software_version)) > 0)),
     CONSTRAINT experiment_runs_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'succeeded'::text, 'failed'::text, 'interrupted'::text]))),
-    CONSTRAINT experiment_runs_submission_key_check CHECK (((length(btrim(submission_key)) >= 1) AND (length(btrim(submission_key)) <= 120)))
+    CONSTRAINT experiment_runs_submission_key_check CHECK (((length(btrim(submission_key)) >= 1) AND (length(btrim(submission_key)) <= 120))),
+    CONSTRAINT imported_provenance_explicit CHECK (((kind <> 'import_model'::text) OR (NOT ((parameters ->> 'training_provenance'::text) IS DISTINCT FROM 'unknown'::text))))
 );
 
 
+ALTER TABLE ml_experiments.experiment_runs OWNER TO workflow_review;
+
 --
--- Name: COLUMN experiment_runs.operator_id; Type: COMMENT; Schema: ml_experiments; Owner: -
+-- Name: COLUMN experiment_runs.operator_id; Type: COMMENT; Schema: ml_experiments; Owner: workflow_review
 --
 
 COMMENT ON COLUMN ml_experiments.experiment_runs.operator_id IS 'External identity reference. API validates active operator, client ownership and authorization before calling service-owned functions.';
 
 
 --
--- Name: model_classes; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: model_classes; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.model_classes (
@@ -1277,8 +1455,10 @@ CREATE TABLE ml_experiments.model_classes (
 );
 
 
+ALTER TABLE ml_experiments.model_classes OWNER TO workflow_review;
+
 --
--- Name: model_package_items; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: model_package_items; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.model_package_items (
@@ -1289,8 +1469,10 @@ CREATE TABLE ml_experiments.model_package_items (
 );
 
 
+ALTER TABLE ml_experiments.model_package_items OWNER TO workflow_review;
+
 --
--- Name: model_versions; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: model_versions; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.model_versions (
@@ -1309,8 +1491,10 @@ CREATE TABLE ml_experiments.model_versions (
 );
 
 
+ALTER TABLE ml_experiments.model_versions OWNER TO workflow_review;
+
 --
--- Name: outbox_events; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: outbox_events; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.outbox_events (
@@ -1324,8 +1508,10 @@ CREATE TABLE ml_experiments.outbox_events (
 );
 
 
+ALTER TABLE ml_experiments.outbox_events OWNER TO workflow_review;
+
 --
--- Name: published_models; Type: VIEW; Schema: ml_experiments; Owner: -
+-- Name: published_models; Type: VIEW; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE VIEW ml_experiments.published_models AS
@@ -1350,8 +1536,48 @@ CREATE VIEW ml_experiments.published_models AS
   WHERE ((m.state = 'published'::text) AND (r.status = 'succeeded'::text));
 
 
+ALTER VIEW ml_experiments.published_models OWNER TO workflow_review;
+
 --
--- Name: reviewer_results; Type: VIEW; Schema: ml_experiments; Owner: -
+-- Name: research_documents; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE TABLE ml_experiments.research_documents (
+    operator_id uuid NOT NULL,
+    object_kind text NOT NULL,
+    local_id uuid NOT NULL,
+    remote_id uuid NOT NULL,
+    sha256 text NOT NULL,
+    document jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT research_documents_document_check CHECK ((jsonb_typeof(document) = 'object'::text)),
+    CONSTRAINT research_documents_object_kind_check CHECK ((object_kind = ANY (ARRAY['dataset'::text, 'run'::text, 'model'::text, 'result'::text]))),
+    CONSTRAINT research_documents_sha256_check CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
+);
+
+
+ALTER TABLE ml_experiments.research_documents OWNER TO workflow_review;
+
+--
+-- Name: research_publications; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE TABLE ml_experiments.research_publications (
+    operator_id uuid NOT NULL,
+    publication_id uuid NOT NULL,
+    client_id uuid NOT NULL,
+    payload_sha256 text NOT NULL,
+    receipt jsonb NOT NULL,
+    received_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT research_publications_payload_sha256_check CHECK ((payload_sha256 ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT research_publications_receipt_check CHECK ((jsonb_typeof(receipt) = 'object'::text))
+);
+
+
+ALTER TABLE ml_experiments.research_publications OWNER TO workflow_review;
+
+--
+-- Name: reviewer_results; Type: VIEW; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE VIEW ml_experiments.reviewer_results AS
@@ -1376,8 +1602,10 @@ CREATE VIEW ml_experiments.reviewer_results AS
   WHERE (r.status = 'succeeded'::text);
 
 
+ALTER VIEW ml_experiments.reviewer_results OWNER TO workflow_review;
+
 --
--- Name: signal_summary_jobs; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: signal_summary_jobs; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.signal_summary_jobs (
@@ -1392,8 +1620,10 @@ CREATE TABLE ml_experiments.signal_summary_jobs (
 );
 
 
+ALTER TABLE ml_experiments.signal_summary_jobs OWNER TO workflow_review;
+
 --
--- Name: source_lda_runs; Type: TABLE; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TABLE ml_experiments.source_lda_runs (
@@ -1420,8 +1650,47 @@ CREATE TABLE ml_experiments.source_lda_runs (
 );
 
 
+ALTER TABLE ml_experiments.source_lda_runs OWNER TO workflow_review;
+
 --
--- Name: service_schema_migrations; Type: TABLE; Schema: public; Owner: -
+-- Name: workstation_jobs; Type: TABLE; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE TABLE ml_experiments.workstation_jobs (
+    id uuid NOT NULL,
+    operator_id uuid NOT NULL,
+    submission_key text NOT NULL,
+    retry_of_id uuid,
+    specification jsonb NOT NULL,
+    payload_sha256 text NOT NULL,
+    status text DEFAULT 'queued'::text NOT NULL,
+    worker_client_id uuid,
+    claim_id uuid,
+    lease_sha256 text,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    started_at timestamp with time zone,
+    heartbeat_at timestamp with time zone,
+    lease_expires_at timestamp with time zone,
+    completed_at timestamp with time zone,
+    error text,
+    receipt jsonb,
+    phase text,
+    CONSTRAINT workstation_jobs_check CHECK ((((status = 'queued'::text) AND (worker_client_id IS NULL) AND (claim_id IS NULL) AND (lease_sha256 IS NULL) AND (started_at IS NULL) AND (heartbeat_at IS NULL) AND (lease_expires_at IS NULL) AND (completed_at IS NULL) AND (error IS NULL) AND (receipt IS NULL)) OR ((status <> 'queued'::text) AND (worker_client_id IS NOT NULL) AND (claim_id IS NOT NULL) AND (lease_sha256 IS NOT NULL) AND (started_at IS NOT NULL) AND (heartbeat_at >= started_at) AND (lease_expires_at > heartbeat_at) AND (((status = 'running'::text) AND (completed_at IS NULL) AND (error IS NULL) AND (receipt IS NULL)) OR ((status = 'succeeded'::text) AND (completed_at >= started_at) AND (error IS NULL) AND (jsonb_typeof(receipt) = 'object'::text)) OR ((status = ANY (ARRAY['failed'::text, 'interrupted'::text])) AND (completed_at >= started_at) AND ((length(btrim(error)) >= 1) AND (length(btrim(error)) <= 1000)) AND (receipt IS NULL)))))),
+    CONSTRAINT workstation_jobs_lease_sha256_check CHECK ((lease_sha256 ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT workstation_jobs_payload_sha256_check CHECK ((payload_sha256 ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT workstation_jobs_phase_check CHECK ((phase = ANY (ARRAY['downloading'::text, 'fitting'::text, 'publishing'::text]))),
+    CONSTRAINT workstation_jobs_specification_check CHECK ((jsonb_typeof(specification) = 'object'::text)),
+    CONSTRAINT workstation_jobs_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'succeeded'::text, 'failed'::text, 'interrupted'::text]))),
+    CONSTRAINT workstation_jobs_submission_key_check CHECK (((length(submission_key) >= 1) AND (length(submission_key) <= 120))),
+    CONSTRAINT workstation_lease_values_explicit CHECK (((status = 'queued'::text) OR ((heartbeat_at IS NOT NULL) AND (lease_expires_at IS NOT NULL)))),
+    CONSTRAINT workstation_terminal_values_explicit CHECK (((status = ANY (ARRAY['queued'::text, 'running'::text])) OR ((completed_at IS NOT NULL) AND (((status = 'succeeded'::text) AND (receipt IS NOT NULL)) OR ((status = ANY (ARRAY['failed'::text, 'interrupted'::text])) AND (error IS NOT NULL))))))
+);
+
+
+ALTER TABLE ml_experiments.workstation_jobs OWNER TO workflow_review;
+
+--
+-- Name: service_schema_migrations; Type: TABLE; Schema: public; Owner: workflow_review
 --
 
 CREATE TABLE public.service_schema_migrations (
@@ -1432,8 +1701,10 @@ CREATE TABLE public.service_schema_migrations (
 );
 
 
+ALTER TABLE public.service_schema_migrations OWNER TO workflow_review;
+
 --
--- Name: desktop_sessions; Type: TABLE; Schema: recognition; Owner: -
+-- Name: desktop_sessions; Type: TABLE; Schema: recognition; Owner: workflow_review
 --
 
 CREATE TABLE recognition.desktop_sessions (
@@ -1472,22 +1743,24 @@ CREATE TABLE recognition.desktop_sessions (
 );
 
 
+ALTER TABLE recognition.desktop_sessions OWNER TO workflow_review;
+
 --
--- Name: TABLE desktop_sessions; Type: COMMENT; Schema: recognition; Owner: -
+-- Name: TABLE desktop_sessions; Type: COMMENT; Schema: recognition; Owner: workflow_review
 --
 
 COMMENT ON TABLE recognition.desktop_sessions IS 'Terminal synchronized summaries only; local active sessions do not require cloud availability. Model, identity and recording references are validated through owning APIs.';
 
 
 --
--- Name: COLUMN desktop_sessions.neutral_confirmed; Type: COMMENT; Schema: recognition; Owner: -
+-- Name: COLUMN desktop_sessions.neutral_confirmed; Type: COMMENT; Schema: recognition; Owner: workflow_review
 --
 
 COMMENT ON COLUMN recognition.desktop_sessions.neutral_confirmed IS 'Recorded evidence, not an invented guarantee. False records an unconfirmed/failed neutral transition for incident review; runtime acceptance still requires neutral behaviour.';
 
 
 --
--- Name: model_events; Type: TABLE; Schema: recognition; Owner: -
+-- Name: model_events; Type: TABLE; Schema: recognition; Owner: workflow_review
 --
 
 CREATE TABLE recognition.model_events (
@@ -1499,8 +1772,10 @@ CREATE TABLE recognition.model_events (
 );
 
 
+ALTER TABLE recognition.model_events OWNER TO workflow_review;
+
 --
--- Name: replay_sessions; Type: TABLE; Schema: recognition; Owner: -
+-- Name: replay_sessions; Type: TABLE; Schema: recognition; Owner: workflow_review
 --
 
 CREATE TABLE recognition.replay_sessions (
@@ -1516,8 +1791,10 @@ CREATE TABLE recognition.replay_sessions (
 );
 
 
+ALTER TABLE recognition.replay_sessions OWNER TO workflow_review;
+
 --
--- Name: calibration_items calibration_items_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: calibration_items calibration_items_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.calibration_items
@@ -1525,7 +1802,7 @@ ALTER TABLE ONLY data_protocol.calibration_items
 
 
 --
--- Name: calibration_subsets calibration_subsets_manifest_id_participant_id_selection_ve_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: calibration_subsets calibration_subsets_manifest_id_participant_id_selection_ve_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.calibration_subsets
@@ -1533,7 +1810,7 @@ ALTER TABLE ONLY data_protocol.calibration_subsets
 
 
 --
--- Name: calibration_subsets calibration_subsets_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: calibration_subsets calibration_subsets_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.calibration_subsets
@@ -1541,7 +1818,7 @@ ALTER TABLE ONLY data_protocol.calibration_subsets
 
 
 --
--- Name: client_publications client_publication_operator_local_unique; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: client_publications client_publication_operator_local_unique; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.client_publications
@@ -1549,14 +1826,14 @@ ALTER TABLE ONLY data_protocol.client_publications
 
 
 --
--- Name: CONSTRAINT client_publication_operator_local_unique ON client_publications; Type: COMMENT; Schema: data_protocol; Owner: -
+-- Name: CONSTRAINT client_publication_operator_local_unique ON client_publications; Type: COMMENT; Schema: data_protocol; Owner: workflow_review
 --
 
 COMMENT ON CONSTRAINT client_publication_operator_local_unique ON data_protocol.client_publications IS 'Operator-owned local part identity survives desktop token/client rotation without duplicate publications.';
 
 
 --
--- Name: client_publications client_publications_operator_id_client_id_local_recording_i_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: client_publications client_publications_operator_id_client_id_local_recording_i_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.client_publications
@@ -1564,7 +1841,7 @@ ALTER TABLE ONLY data_protocol.client_publications
 
 
 --
--- Name: client_publications client_publications_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: client_publications client_publications_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.client_publications
@@ -1572,7 +1849,7 @@ ALTER TABLE ONLY data_protocol.client_publications
 
 
 --
--- Name: client_publications client_publications_recording_id_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: client_publications client_publications_recording_id_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.client_publications
@@ -1580,7 +1857,15 @@ ALTER TABLE ONLY data_protocol.client_publications
 
 
 --
--- Name: labelled_segments labelled_segments_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: client_recording_metadata client_recording_metadata_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
+--
+
+ALTER TABLE ONLY data_protocol.client_recording_metadata
+    ADD CONSTRAINT client_recording_metadata_pkey PRIMARY KEY (operator_id, original_signal_key);
+
+
+--
+-- Name: labelled_segments labelled_segments_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.labelled_segments
@@ -1588,7 +1873,7 @@ ALTER TABLE ONLY data_protocol.labelled_segments
 
 
 --
--- Name: labelled_segments labelled_segments_recording_id_repetition_key_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: labelled_segments labelled_segments_recording_id_repetition_key_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.labelled_segments
@@ -1596,7 +1881,7 @@ ALTER TABLE ONLY data_protocol.labelled_segments
 
 
 --
--- Name: manifest_participants manifest_participants_manifest_id_participant_id_category_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_participants manifest_participants_manifest_id_participant_id_category_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_participants
@@ -1604,7 +1889,7 @@ ALTER TABLE ONLY data_protocol.manifest_participants
 
 
 --
--- Name: manifest_participants manifest_participants_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_participants manifest_participants_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_participants
@@ -1612,7 +1897,7 @@ ALTER TABLE ONLY data_protocol.manifest_participants
 
 
 --
--- Name: manifest_units manifest_units_manifest_id_segment_id_role_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_units manifest_units_manifest_id_segment_id_role_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_units
@@ -1620,7 +1905,7 @@ ALTER TABLE ONLY data_protocol.manifest_units
 
 
 --
--- Name: manifest_units manifest_units_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_units manifest_units_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_units
@@ -1628,7 +1913,7 @@ ALTER TABLE ONLY data_protocol.manifest_units
 
 
 --
--- Name: participants participants_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: participants participants_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.participants
@@ -1636,7 +1921,7 @@ ALTER TABLE ONLY data_protocol.participants
 
 
 --
--- Name: participants participants_pseudonym_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: participants participants_pseudonym_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.participants
@@ -1644,7 +1929,7 @@ ALTER TABLE ONLY data_protocol.participants
 
 
 --
--- Name: protocol_versions protocol_versions_name_version_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: protocol_versions protocol_versions_name_version_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.protocol_versions
@@ -1652,7 +1937,7 @@ ALTER TABLE ONLY data_protocol.protocol_versions
 
 
 --
--- Name: protocol_versions protocol_versions_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: protocol_versions protocol_versions_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.protocol_versions
@@ -1660,7 +1945,7 @@ ALTER TABLE ONLY data_protocol.protocol_versions
 
 
 --
--- Name: recording_provenance recording_provenance_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: recording_provenance recording_provenance_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.recording_provenance
@@ -1668,7 +1953,7 @@ ALTER TABLE ONLY data_protocol.recording_provenance
 
 
 --
--- Name: recordings recordings_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: recordings recordings_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.recordings
@@ -1676,7 +1961,7 @@ ALTER TABLE ONLY data_protocol.recordings
 
 
 --
--- Name: research_manifests research_manifests_name_version_key; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: research_manifests research_manifests_name_version_key; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.research_manifests
@@ -1684,7 +1969,7 @@ ALTER TABLE ONLY data_protocol.research_manifests
 
 
 --
--- Name: research_manifests research_manifests_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: research_manifests research_manifests_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.research_manifests
@@ -1692,7 +1977,7 @@ ALTER TABLE ONLY data_protocol.research_manifests
 
 
 --
--- Name: synthetic_splits synthetic_splits_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: synthetic_splits synthetic_splits_pkey; Type: CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.synthetic_splits
@@ -1700,7 +1985,7 @@ ALTER TABLE ONLY data_protocol.synthetic_splits
 
 
 --
--- Name: access_sessions access_sessions_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+-- Name: access_sessions access_sessions_pkey; Type: CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.access_sessions
@@ -1708,7 +1993,7 @@ ALTER TABLE ONLY identity.access_sessions
 
 
 --
--- Name: access_sessions access_sessions_token_sha256_key; Type: CONSTRAINT; Schema: identity; Owner: -
+-- Name: access_sessions access_sessions_token_sha256_key; Type: CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.access_sessions
@@ -1716,7 +2001,7 @@ ALTER TABLE ONLY identity.access_sessions
 
 
 --
--- Name: clients clients_id_operator_id_key; Type: CONSTRAINT; Schema: identity; Owner: -
+-- Name: clients clients_id_operator_id_key; Type: CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.clients
@@ -1724,7 +2009,7 @@ ALTER TABLE ONLY identity.clients
 
 
 --
--- Name: clients clients_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+-- Name: clients clients_pkey; Type: CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.clients
@@ -1732,7 +2017,7 @@ ALTER TABLE ONLY identity.clients
 
 
 --
--- Name: operators operators_email_key; Type: CONSTRAINT; Schema: identity; Owner: -
+-- Name: operators operators_email_key; Type: CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.operators
@@ -1740,7 +2025,7 @@ ALTER TABLE ONLY identity.operators
 
 
 --
--- Name: operators operators_pkey; Type: CONSTRAINT; Schema: identity; Owner: -
+-- Name: operators operators_pkey; Type: CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.operators
@@ -1748,7 +2033,7 @@ ALTER TABLE ONLY identity.operators
 
 
 --
--- Name: artifacts artifacts_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: artifacts artifacts_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.artifacts
@@ -1756,7 +2041,7 @@ ALTER TABLE ONLY ml_experiments.artifacts
 
 
 --
--- Name: artifacts artifacts_storage_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: artifacts artifacts_storage_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.artifacts
@@ -1764,7 +2049,7 @@ ALTER TABLE ONLY ml_experiments.artifacts
 
 
 --
--- Name: confusion_counts confusion_counts_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: confusion_counts confusion_counts_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.confusion_counts
@@ -1772,7 +2057,7 @@ ALTER TABLE ONLY ml_experiments.confusion_counts
 
 
 --
--- Name: evaluations evaluations_id_model_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: evaluations evaluations_id_model_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.evaluations
@@ -1780,7 +2065,7 @@ ALTER TABLE ONLY ml_experiments.evaluations
 
 
 --
--- Name: evaluations evaluations_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: evaluations evaluations_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.evaluations
@@ -1788,7 +2073,7 @@ ALTER TABLE ONLY ml_experiments.evaluations
 
 
 --
--- Name: evaluations evaluations_run_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: evaluations evaluations_run_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.evaluations
@@ -1796,7 +2081,7 @@ ALTER TABLE ONLY ml_experiments.evaluations
 
 
 --
--- Name: experiment_runs experiment_runs_operator_id_submission_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs experiment_runs_operator_id_submission_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.experiment_runs
@@ -1804,7 +2089,7 @@ ALTER TABLE ONLY ml_experiments.experiment_runs
 
 
 --
--- Name: experiment_runs experiment_runs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs experiment_runs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.experiment_runs
@@ -1812,7 +2097,7 @@ ALTER TABLE ONLY ml_experiments.experiment_runs
 
 
 --
--- Name: model_classes model_classes_model_id_position_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_classes model_classes_model_id_position_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_classes
@@ -1820,7 +2105,7 @@ ALTER TABLE ONLY ml_experiments.model_classes
 
 
 --
--- Name: model_classes model_classes_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_classes model_classes_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_classes
@@ -1828,7 +2113,7 @@ ALTER TABLE ONLY ml_experiments.model_classes
 
 
 --
--- Name: model_package_items model_package_items_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_package_items model_package_items_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_package_items
@@ -1836,7 +2121,7 @@ ALTER TABLE ONLY ml_experiments.model_package_items
 
 
 --
--- Name: model_versions model_versions_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_versions model_versions_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_versions
@@ -1844,7 +2129,7 @@ ALTER TABLE ONLY ml_experiments.model_versions
 
 
 --
--- Name: model_versions model_versions_run_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_versions model_versions_run_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_versions
@@ -1852,7 +2137,7 @@ ALTER TABLE ONLY ml_experiments.model_versions
 
 
 --
--- Name: outbox_events outbox_events_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: outbox_events outbox_events_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.outbox_events
@@ -1860,7 +2145,7 @@ ALTER TABLE ONLY ml_experiments.outbox_events
 
 
 --
--- Name: outbox_events outbox_events_run_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: outbox_events outbox_events_run_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.outbox_events
@@ -1868,7 +2153,31 @@ ALTER TABLE ONLY ml_experiments.outbox_events
 
 
 --
--- Name: signal_summary_jobs signal_summary_jobs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: research_documents research_documents_object_kind_remote_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.research_documents
+    ADD CONSTRAINT research_documents_object_kind_remote_id_key UNIQUE (object_kind, remote_id);
+
+
+--
+-- Name: research_documents research_documents_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.research_documents
+    ADD CONSTRAINT research_documents_pkey PRIMARY KEY (operator_id, object_kind, local_id);
+
+
+--
+-- Name: research_publications research_publications_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.research_publications
+    ADD CONSTRAINT research_publications_pkey PRIMARY KEY (operator_id, publication_id);
+
+
+--
+-- Name: signal_summary_jobs signal_summary_jobs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.signal_summary_jobs
@@ -1876,7 +2185,7 @@ ALTER TABLE ONLY ml_experiments.signal_summary_jobs
 
 
 --
--- Name: source_lda_runs source_lda_runs_idempotency_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs source_lda_runs_idempotency_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.source_lda_runs
@@ -1884,7 +2193,7 @@ ALTER TABLE ONLY ml_experiments.source_lda_runs
 
 
 --
--- Name: source_lda_runs source_lda_runs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs source_lda_runs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.source_lda_runs
@@ -1892,7 +2201,31 @@ ALTER TABLE ONLY ml_experiments.source_lda_runs
 
 
 --
--- Name: service_schema_migrations service_schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: workstation_jobs workstation_jobs_operator_id_claim_id_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.workstation_jobs
+    ADD CONSTRAINT workstation_jobs_operator_id_claim_id_key UNIQUE (operator_id, claim_id);
+
+
+--
+-- Name: workstation_jobs workstation_jobs_operator_id_submission_key_key; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.workstation_jobs
+    ADD CONSTRAINT workstation_jobs_operator_id_submission_key_key UNIQUE (operator_id, submission_key);
+
+
+--
+-- Name: workstation_jobs workstation_jobs_pkey; Type: CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.workstation_jobs
+    ADD CONSTRAINT workstation_jobs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: service_schema_migrations service_schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: workflow_review
 --
 
 ALTER TABLE ONLY public.service_schema_migrations
@@ -1900,7 +2233,7 @@ ALTER TABLE ONLY public.service_schema_migrations
 
 
 --
--- Name: desktop_sessions desktop_sessions_operator_id_client_id_local_session_id_key; Type: CONSTRAINT; Schema: recognition; Owner: -
+-- Name: desktop_sessions desktop_sessions_operator_id_client_id_local_session_id_key; Type: CONSTRAINT; Schema: recognition; Owner: workflow_review
 --
 
 ALTER TABLE ONLY recognition.desktop_sessions
@@ -1908,7 +2241,7 @@ ALTER TABLE ONLY recognition.desktop_sessions
 
 
 --
--- Name: desktop_sessions desktop_sessions_pkey; Type: CONSTRAINT; Schema: recognition; Owner: -
+-- Name: desktop_sessions desktop_sessions_pkey; Type: CONSTRAINT; Schema: recognition; Owner: workflow_review
 --
 
 ALTER TABLE ONLY recognition.desktop_sessions
@@ -1916,7 +2249,7 @@ ALTER TABLE ONLY recognition.desktop_sessions
 
 
 --
--- Name: model_events model_events_pkey; Type: CONSTRAINT; Schema: recognition; Owner: -
+-- Name: model_events model_events_pkey; Type: CONSTRAINT; Schema: recognition; Owner: workflow_review
 --
 
 ALTER TABLE ONLY recognition.model_events
@@ -1924,7 +2257,7 @@ ALTER TABLE ONLY recognition.model_events
 
 
 --
--- Name: replay_sessions replay_sessions_pkey; Type: CONSTRAINT; Schema: recognition; Owner: -
+-- Name: replay_sessions replay_sessions_pkey; Type: CONSTRAINT; Schema: recognition; Owner: workflow_review
 --
 
 ALTER TABLE ONLY recognition.replay_sessions
@@ -1932,315 +2265,350 @@ ALTER TABLE ONLY recognition.replay_sessions
 
 
 --
--- Name: recording_provenance_operator; Type: INDEX; Schema: data_protocol; Owner: -
+-- Name: recording_provenance_operator; Type: INDEX; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE INDEX recording_provenance_operator ON data_protocol.recording_provenance USING btree (operator_id);
 
 
 --
--- Name: recording_source_identity; Type: INDEX; Schema: data_protocol; Owner: -
+-- Name: recording_source_identity; Type: INDEX; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE INDEX recording_source_identity ON data_protocol.recording_provenance USING btree (source_name, source_version, original_signal_key);
 
 
 --
--- Name: access_sessions_operator; Type: INDEX; Schema: identity; Owner: -
+-- Name: access_sessions_operator; Type: INDEX; Schema: identity; Owner: workflow_review
 --
 
 CREATE INDEX access_sessions_operator ON identity.access_sessions USING btree (operator_id);
 
 
 --
--- Name: clients_operator; Type: INDEX; Schema: identity; Owner: -
+-- Name: clients_operator; Type: INDEX; Schema: identity; Owner: workflow_review
 --
 
 CREATE INDEX clients_operator ON identity.clients USING btree (operator_id);
 
 
 --
--- Name: experiment_runs_history; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs_history; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX experiment_runs_history ON ml_experiments.experiment_runs USING btree (operator_id, created_at DESC);
 
 
 --
--- Name: experiment_runs_queue; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs_queue; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX experiment_runs_queue ON ml_experiments.experiment_runs USING btree (operator_id, execution_location, created_at) WHERE (status = 'queued'::text);
 
 
 --
--- Name: experiment_runs_stale; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs_stale; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX experiment_runs_stale ON ml_experiments.experiment_runs USING btree (lease_expires_at) WHERE (status = 'running'::text);
 
 
 --
--- Name: model_package_artifact; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: model_package_artifact; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX model_package_artifact ON ml_experiments.model_package_items USING btree (artifact_id);
 
 
 --
--- Name: outbox_unpublished; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: outbox_unpublished; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX outbox_unpublished ON ml_experiments.outbox_events USING btree (created_at) WHERE (published_at IS NULL);
 
 
 --
--- Name: source_lda_runs_heartbeat; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs_heartbeat; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX source_lda_runs_heartbeat ON ml_experiments.source_lda_runs USING btree (heartbeat_at) WHERE ((status)::text = 'running'::text);
 
 
 --
--- Name: source_lda_runs_queue; Type: INDEX; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs_queue; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE INDEX source_lda_runs_queue ON ml_experiments.source_lda_runs USING btree (created_at) WHERE ((status)::text = 'queued'::text);
 
 
 --
--- Name: desktop_sessions_model; Type: INDEX; Schema: recognition; Owner: -
+-- Name: workstation_jobs_queue; Type: INDEX; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE INDEX workstation_jobs_queue ON ml_experiments.workstation_jobs USING btree (operator_id, created_at) WHERE (status = 'queued'::text);
+
+
+--
+-- Name: desktop_sessions_model; Type: INDEX; Schema: recognition; Owner: workflow_review
 --
 
 CREATE INDEX desktop_sessions_model ON recognition.desktop_sessions USING btree (model_version_id);
 
 
 --
--- Name: desktop_sessions_operator_time; Type: INDEX; Schema: recognition; Owner: -
+-- Name: desktop_sessions_operator_time; Type: INDEX; Schema: recognition; Owner: workflow_review
 --
 
 CREATE INDEX desktop_sessions_operator_time ON recognition.desktop_sessions USING btree (operator_id, started_at DESC);
 
 
 --
--- Name: model_events_by_model; Type: INDEX; Schema: recognition; Owner: -
+-- Name: model_events_by_model; Type: INDEX; Schema: recognition; Owner: workflow_review
 --
 
 CREATE INDEX model_events_by_model ON recognition.model_events USING btree (model_run_id);
 
 
 --
--- Name: calibration_items guard_calibration_item; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: calibration_items guard_calibration_item; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_calibration_item BEFORE INSERT OR DELETE OR UPDATE ON data_protocol.calibration_items FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_calibration_item();
 
 
 --
--- Name: calibration_subsets guard_calibration_subset; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: calibration_subsets guard_calibration_subset; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_calibration_subset BEFORE INSERT OR DELETE OR UPDATE ON data_protocol.calibration_subsets FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_calibration_subset();
 
 
 --
--- Name: manifest_participants guard_manifest_participants; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: client_recording_metadata guard_client_recording_metadata; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
+--
+
+CREATE TRIGGER guard_client_recording_metadata BEFORE DELETE OR UPDATE ON data_protocol.client_recording_metadata FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_client_recording_metadata();
+
+
+--
+-- Name: manifest_participants guard_manifest_participants; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_manifest_participants BEFORE INSERT OR DELETE OR UPDATE ON data_protocol.manifest_participants FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_manifest_membership();
 
 
 --
--- Name: manifest_units guard_manifest_units; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: manifest_units guard_manifest_units; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_manifest_units BEFORE INSERT OR DELETE OR UPDATE ON data_protocol.manifest_units FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_manifest_membership();
 
 
 --
--- Name: research_manifests guard_research_manifest; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: research_manifests guard_research_manifest; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_research_manifest BEFORE INSERT OR DELETE OR UPDATE ON data_protocol.research_manifests FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_research_manifest();
 
 
 --
--- Name: protocol_versions guard_research_protocol; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: protocol_versions guard_research_protocol; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_research_protocol BEFORE DELETE OR UPDATE ON data_protocol.protocol_versions FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_research_dependencies();
 
 
 --
--- Name: recordings guard_research_recording; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: recordings guard_research_recording; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_research_recording BEFORE DELETE OR UPDATE ON data_protocol.recordings FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_research_dependencies();
 
 
 --
--- Name: labelled_segments guard_research_segment; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: labelled_segments guard_research_segment; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_research_segment BEFORE DELETE OR UPDATE ON data_protocol.labelled_segments FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_research_dependencies();
 
 
 --
--- Name: recordings guard_split_recording; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: recordings guard_split_recording; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_split_recording BEFORE DELETE OR UPDATE ON data_protocol.recordings FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_split_recording();
 
 
 --
--- Name: synthetic_splits guard_synthetic_split; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: synthetic_splits guard_synthetic_split; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_synthetic_split BEFORE DELETE OR UPDATE ON data_protocol.synthetic_splits FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_synthetic_split();
 
 
 --
--- Name: client_publications immutable_client_publication; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: client_publications immutable_client_publication; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER immutable_client_publication BEFORE DELETE OR UPDATE ON data_protocol.client_publications FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_publication_metadata();
 
 
 --
--- Name: recording_provenance immutable_recording_provenance; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: recording_provenance immutable_recording_provenance; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER immutable_recording_provenance BEFORE DELETE OR UPDATE ON data_protocol.recording_provenance FOR EACH ROW EXECUTE FUNCTION data_protocol.guard_publication_metadata();
 
 
 --
--- Name: protocol_versions validate_protocol_gestures; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: protocol_versions validate_protocol_gestures; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER validate_protocol_gestures BEFORE INSERT OR UPDATE ON data_protocol.protocol_versions FOR EACH ROW EXECUTE FUNCTION data_protocol.validate_protocol_gestures();
 
 
 --
--- Name: labelled_segments validate_segment; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: labelled_segments validate_segment; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER validate_segment BEFORE INSERT OR UPDATE ON data_protocol.labelled_segments FOR EACH ROW EXECUTE FUNCTION data_protocol.validate_segment();
 
 
 --
--- Name: synthetic_splits validate_synthetic_split; Type: TRIGGER; Schema: data_protocol; Owner: -
+-- Name: synthetic_splits validate_synthetic_split; Type: TRIGGER; Schema: data_protocol; Owner: workflow_review
 --
 
 CREATE TRIGGER validate_synthetic_split BEFORE INSERT ON data_protocol.synthetic_splits FOR EACH ROW EXECUTE FUNCTION data_protocol.validate_synthetic_split();
 
 
 --
--- Name: access_sessions guard_access_session; Type: TRIGGER; Schema: identity; Owner: -
+-- Name: access_sessions guard_access_session; Type: TRIGGER; Schema: identity; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_access_session BEFORE INSERT OR DELETE OR UPDATE ON identity.access_sessions FOR EACH ROW EXECUTE FUNCTION identity.guard_access_session();
 
 
 --
--- Name: clients guard_client; Type: TRIGGER; Schema: identity; Owner: -
+-- Name: clients guard_client; Type: TRIGGER; Schema: identity; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_client BEFORE DELETE OR UPDATE ON identity.clients FOR EACH ROW EXECUTE FUNCTION identity.guard_client();
 
 
 --
--- Name: operators touch_operator; Type: TRIGGER; Schema: identity; Owner: -
+-- Name: operators touch_operator; Type: TRIGGER; Schema: identity; Owner: workflow_review
 --
 
 CREATE TRIGGER touch_operator BEFORE DELETE OR UPDATE ON identity.operators FOR EACH ROW EXECUTE FUNCTION identity.touch_operator();
 
 
 --
--- Name: experiment_runs guard_experiment_run; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs guard_experiment_run; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_experiment_run BEFORE INSERT OR DELETE OR UPDATE ON ml_experiments.experiment_runs FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_experiment_run();
 
 
 --
--- Name: model_classes guard_model_classes; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: model_classes guard_model_classes; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_model_classes BEFORE INSERT OR DELETE OR UPDATE ON ml_experiments.model_classes FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_model_members();
 
 
 --
--- Name: model_package_items guard_model_package_items; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: model_package_items guard_model_package_items; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_model_package_items BEFORE INSERT OR DELETE OR UPDATE ON ml_experiments.model_package_items FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_model_members();
 
 
 --
--- Name: model_versions guard_model_version; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: model_versions guard_model_version; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_model_version BEFORE INSERT OR DELETE OR UPDATE ON ml_experiments.model_versions FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_model_version();
 
 
 --
--- Name: artifacts guard_registry_artifact; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: artifacts guard_registry_artifact; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_registry_artifact BEFORE DELETE OR UPDATE ON ml_experiments.artifacts FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_registry_artifact();
 
 
 --
--- Name: confusion_counts guard_registry_confusion; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: confusion_counts guard_registry_confusion; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_registry_confusion BEFORE INSERT OR DELETE OR UPDATE ON ml_experiments.confusion_counts FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_evaluation_members();
 
 
 --
--- Name: evaluations guard_registry_evaluation; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: evaluations guard_registry_evaluation; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_registry_evaluation BEFORE INSERT OR DELETE OR UPDATE ON ml_experiments.evaluations FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_evaluation_members();
 
 
 --
--- Name: source_lda_runs guard_source_lda_run; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: research_documents guard_research_documents; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE TRIGGER guard_research_documents BEFORE DELETE OR UPDATE ON ml_experiments.research_documents FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_research_publication();
+
+
+--
+-- Name: research_publications guard_research_publications; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE TRIGGER guard_research_publications BEFORE DELETE OR UPDATE ON ml_experiments.research_publications FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_research_publication();
+
+
+--
+-- Name: source_lda_runs guard_source_lda_run; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_source_lda_run BEFORE DELETE OR UPDATE ON ml_experiments.source_lda_runs FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_source_lda_run();
 
 
 --
--- Name: source_lda_runs guard_trace_context; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs guard_trace_context; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER guard_trace_context BEFORE UPDATE ON ml_experiments.source_lda_runs FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_trace_context();
 
 
 --
--- Name: experiment_runs validate_run_output; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: workstation_jobs guard_workstation_job; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
+--
+
+CREATE TRIGGER guard_workstation_job BEFORE DELETE OR UPDATE ON ml_experiments.workstation_jobs FOR EACH ROW EXECUTE FUNCTION ml_experiments.guard_workstation_job();
+
+
+--
+-- Name: experiment_runs validate_run_output; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE CONSTRAINT TRIGGER validate_run_output AFTER INSERT OR UPDATE ON ml_experiments.experiment_runs DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ml_experiments.validate_run_output();
 
 
 --
--- Name: source_lda_runs z_set_model_checksum; Type: TRIGGER; Schema: ml_experiments; Owner: -
+-- Name: source_lda_runs z_set_model_checksum; Type: TRIGGER; Schema: ml_experiments; Owner: workflow_review
 --
 
 CREATE TRIGGER z_set_model_checksum BEFORE UPDATE ON ml_experiments.source_lda_runs FOR EACH ROW EXECUTE FUNCTION ml_experiments.set_model_checksum();
 
 
 --
--- Name: desktop_sessions immutable_desktop_session; Type: TRIGGER; Schema: recognition; Owner: -
+-- Name: desktop_sessions immutable_desktop_session; Type: TRIGGER; Schema: recognition; Owner: workflow_review
 --
 
 CREATE TRIGGER immutable_desktop_session BEFORE DELETE OR UPDATE ON recognition.desktop_sessions FOR EACH ROW EXECUTE FUNCTION recognition.guard_desktop_session();
 
 
 --
--- Name: calibration_items calibration_items_subset_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: calibration_items calibration_items_subset_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.calibration_items
@@ -2248,7 +2616,7 @@ ALTER TABLE ONLY data_protocol.calibration_items
 
 
 --
--- Name: calibration_items calibration_items_unit_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: calibration_items calibration_items_unit_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.calibration_items
@@ -2256,7 +2624,7 @@ ALTER TABLE ONLY data_protocol.calibration_items
 
 
 --
--- Name: calibration_subsets calibration_subsets_manifest_id_participant_id_category_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: calibration_subsets calibration_subsets_manifest_id_participant_id_category_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.calibration_subsets
@@ -2264,7 +2632,7 @@ ALTER TABLE ONLY data_protocol.calibration_subsets
 
 
 --
--- Name: client_publications client_publications_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: client_publications client_publications_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.client_publications
@@ -2272,7 +2640,7 @@ ALTER TABLE ONLY data_protocol.client_publications
 
 
 --
--- Name: labelled_segments labelled_segments_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: labelled_segments labelled_segments_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.labelled_segments
@@ -2280,7 +2648,7 @@ ALTER TABLE ONLY data_protocol.labelled_segments
 
 
 --
--- Name: manifest_participants manifest_participants_manifest_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_participants manifest_participants_manifest_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_participants
@@ -2288,7 +2656,7 @@ ALTER TABLE ONLY data_protocol.manifest_participants
 
 
 --
--- Name: manifest_participants manifest_participants_participant_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_participants manifest_participants_participant_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_participants
@@ -2296,7 +2664,7 @@ ALTER TABLE ONLY data_protocol.manifest_participants
 
 
 --
--- Name: manifest_units manifest_units_manifest_id_participant_id_category_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_units manifest_units_manifest_id_participant_id_category_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_units
@@ -2304,7 +2672,7 @@ ALTER TABLE ONLY data_protocol.manifest_units
 
 
 --
--- Name: manifest_units manifest_units_segment_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: manifest_units manifest_units_segment_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.manifest_units
@@ -2312,7 +2680,7 @@ ALTER TABLE ONLY data_protocol.manifest_units
 
 
 --
--- Name: recording_provenance recording_provenance_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: recording_provenance recording_provenance_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.recording_provenance
@@ -2320,7 +2688,7 @@ ALTER TABLE ONLY data_protocol.recording_provenance
 
 
 --
--- Name: recordings recordings_participant_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: recordings recordings_participant_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.recordings
@@ -2328,7 +2696,7 @@ ALTER TABLE ONLY data_protocol.recordings
 
 
 --
--- Name: research_manifests research_manifests_protocol_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: research_manifests research_manifests_protocol_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.research_manifests
@@ -2336,7 +2704,7 @@ ALTER TABLE ONLY data_protocol.research_manifests
 
 
 --
--- Name: synthetic_splits synthetic_splits_source_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: synthetic_splits synthetic_splits_source_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.synthetic_splits
@@ -2344,7 +2712,7 @@ ALTER TABLE ONLY data_protocol.synthetic_splits
 
 
 --
--- Name: synthetic_splits synthetic_splits_test_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: -
+-- Name: synthetic_splits synthetic_splits_test_recording_id_fkey; Type: FK CONSTRAINT; Schema: data_protocol; Owner: workflow_review
 --
 
 ALTER TABLE ONLY data_protocol.synthetic_splits
@@ -2352,7 +2720,7 @@ ALTER TABLE ONLY data_protocol.synthetic_splits
 
 
 --
--- Name: access_sessions access_sessions_client_id_operator_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+-- Name: access_sessions access_sessions_client_id_operator_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.access_sessions
@@ -2360,7 +2728,7 @@ ALTER TABLE ONLY identity.access_sessions
 
 
 --
--- Name: access_sessions access_sessions_operator_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+-- Name: access_sessions access_sessions_operator_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.access_sessions
@@ -2368,7 +2736,7 @@ ALTER TABLE ONLY identity.access_sessions
 
 
 --
--- Name: clients clients_operator_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: -
+-- Name: clients clients_operator_id_fkey; Type: FK CONSTRAINT; Schema: identity; Owner: workflow_review
 --
 
 ALTER TABLE ONLY identity.clients
@@ -2376,7 +2744,7 @@ ALTER TABLE ONLY identity.clients
 
 
 --
--- Name: confusion_counts confusion_counts_evaluation_id_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: confusion_counts confusion_counts_evaluation_id_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.confusion_counts
@@ -2384,7 +2752,7 @@ ALTER TABLE ONLY ml_experiments.confusion_counts
 
 
 --
--- Name: confusion_counts confusion_counts_model_id_actual_class_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: confusion_counts confusion_counts_model_id_actual_class_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.confusion_counts
@@ -2392,7 +2760,7 @@ ALTER TABLE ONLY ml_experiments.confusion_counts
 
 
 --
--- Name: confusion_counts confusion_counts_model_id_predicted_class_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: confusion_counts confusion_counts_model_id_predicted_class_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.confusion_counts
@@ -2400,7 +2768,7 @@ ALTER TABLE ONLY ml_experiments.confusion_counts
 
 
 --
--- Name: evaluations evaluations_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: evaluations evaluations_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.evaluations
@@ -2408,7 +2776,7 @@ ALTER TABLE ONLY ml_experiments.evaluations
 
 
 --
--- Name: evaluations evaluations_run_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: evaluations evaluations_run_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.evaluations
@@ -2416,7 +2784,7 @@ ALTER TABLE ONLY ml_experiments.evaluations
 
 
 --
--- Name: experiment_runs experiment_runs_evaluated_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs experiment_runs_evaluated_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.experiment_runs
@@ -2424,7 +2792,7 @@ ALTER TABLE ONLY ml_experiments.experiment_runs
 
 
 --
--- Name: experiment_runs experiment_runs_parent_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs experiment_runs_parent_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.experiment_runs
@@ -2432,7 +2800,7 @@ ALTER TABLE ONLY ml_experiments.experiment_runs
 
 
 --
--- Name: experiment_runs experiment_runs_retry_of_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: experiment_runs experiment_runs_retry_of_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.experiment_runs
@@ -2440,7 +2808,7 @@ ALTER TABLE ONLY ml_experiments.experiment_runs
 
 
 --
--- Name: model_classes model_classes_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_classes model_classes_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_classes
@@ -2448,7 +2816,7 @@ ALTER TABLE ONLY ml_experiments.model_classes
 
 
 --
--- Name: model_package_items model_package_items_artifact_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_package_items model_package_items_artifact_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_package_items
@@ -2456,7 +2824,7 @@ ALTER TABLE ONLY ml_experiments.model_package_items
 
 
 --
--- Name: model_package_items model_package_items_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_package_items model_package_items_model_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_package_items
@@ -2464,7 +2832,7 @@ ALTER TABLE ONLY ml_experiments.model_package_items
 
 
 --
--- Name: model_versions model_versions_artifact_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_versions model_versions_artifact_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_versions
@@ -2472,7 +2840,7 @@ ALTER TABLE ONLY ml_experiments.model_versions
 
 
 --
--- Name: model_versions model_versions_run_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: model_versions model_versions_run_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.model_versions
@@ -2480,11 +2848,657 @@ ALTER TABLE ONLY ml_experiments.model_versions
 
 
 --
--- Name: outbox_events outbox_events_run_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: -
+-- Name: outbox_events outbox_events_run_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
 --
 
 ALTER TABLE ONLY ml_experiments.outbox_events
     ADD CONSTRAINT outbox_events_run_id_fkey FOREIGN KEY (run_id) REFERENCES ml_experiments.source_lda_runs(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: workstation_jobs workstation_jobs_retry_of_id_fkey; Type: FK CONSTRAINT; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER TABLE ONLY ml_experiments.workstation_jobs
+    ADD CONSTRAINT workstation_jobs_retry_of_id_fkey FOREIGN KEY (retry_of_id) REFERENCES ml_experiments.workstation_jobs(id);
+
+
+--
+-- Name: SCHEMA data_protocol; Type: ACL; Schema: -; Owner: workflow_review
+--
+
+GRANT USAGE ON SCHEMA data_protocol TO myocontrol_data;
+
+
+--
+-- Name: SCHEMA identity; Type: ACL; Schema: -; Owner: workflow_review
+--
+
+GRANT USAGE ON SCHEMA identity TO myocontrol_identity;
+
+
+--
+-- Name: SCHEMA ml_experiments; Type: ACL; Schema: -; Owner: workflow_review
+--
+
+GRANT USAGE ON SCHEMA ml_experiments TO myocontrol_ml;
+GRANT USAGE ON SCHEMA ml_experiments TO myocontrol_reviewer;
+
+
+--
+-- Name: SCHEMA recognition; Type: ACL; Schema: -; Owner: workflow_review
+--
+
+GRANT USAGE ON SCHEMA recognition TO myocontrol_recognition;
+
+
+--
+-- Name: FUNCTION guard_calibration_item(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_calibration_item() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_calibration_item() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_calibration_subset(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_calibration_subset() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_calibration_subset() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_client_recording_metadata(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_client_recording_metadata() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_client_recording_metadata() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_manifest_membership(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_manifest_membership() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_manifest_membership() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_publication_metadata(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_publication_metadata() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_publication_metadata() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_research_dependencies(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_research_dependencies() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_research_dependencies() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_research_manifest(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_research_manifest() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_research_manifest() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_split_recording(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_split_recording() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_split_recording() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_synthetic_split(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.guard_synthetic_split() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.guard_synthetic_split() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION register_client_recording(p_operator uuid, p_client uuid, p_local uuid, p_recording uuid, p_hash text); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.register_client_recording(p_operator uuid, p_client uuid, p_local uuid, p_recording uuid, p_hash text) FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.register_client_recording(p_operator uuid, p_client uuid, p_local uuid, p_recording uuid, p_hash text) TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION research_split_conflicts(p_manifest uuid); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.research_split_conflicts(p_manifest uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.research_split_conflicts(p_manifest uuid) TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION validate_protocol_gestures(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.validate_protocol_gestures() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.validate_protocol_gestures() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION validate_segment(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.validate_segment() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.validate_segment() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION validate_synthetic_split(); Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION data_protocol.validate_synthetic_split() FROM PUBLIC;
+GRANT ALL ON FUNCTION data_protocol.validate_synthetic_split() TO myocontrol_data;
+
+
+--
+-- Name: FUNCTION guard_access_session(); Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION identity.guard_access_session() FROM PUBLIC;
+GRANT ALL ON FUNCTION identity.guard_access_session() TO myocontrol_identity;
+
+
+--
+-- Name: FUNCTION guard_client(); Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION identity.guard_client() FROM PUBLIC;
+GRANT ALL ON FUNCTION identity.guard_client() TO myocontrol_identity;
+
+
+--
+-- Name: FUNCTION touch_operator(); Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION identity.touch_operator() FROM PUBLIC;
+GRANT ALL ON FUNCTION identity.touch_operator() TO myocontrol_identity;
+
+
+--
+-- Name: FUNCTION claim_experiment(p_operator uuid, p_worker uuid, p_lease_sha256 text, p_location text, p_seconds integer); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.claim_experiment(p_operator uuid, p_worker uuid, p_lease_sha256 text, p_location text, p_seconds integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.claim_experiment(p_operator uuid, p_worker uuid, p_lease_sha256 text, p_location text, p_seconds integer) TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION finish_experiment(p_run uuid, p_worker uuid, p_hash text, p_status text, p_error text); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.finish_experiment(p_run uuid, p_worker uuid, p_hash text, p_status text, p_error text) FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.finish_experiment(p_run uuid, p_worker uuid, p_hash text, p_status text, p_error text) TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_evaluation_members(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_evaluation_members() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_evaluation_members() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_experiment_run(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_experiment_run() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_experiment_run() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_model_members(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_model_members() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_model_members() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_model_version(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_model_version() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_model_version() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_registry_artifact(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_registry_artifact() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_registry_artifact() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_research_publication(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_research_publication() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_research_publication() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_source_lda_run(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_source_lda_run() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_source_lda_run() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_trace_context(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_trace_context() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_trace_context() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_workstation_job(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.guard_workstation_job() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.guard_workstation_job() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION heartbeat_experiment(p_run uuid, p_worker uuid, p_hash text, p_seconds integer); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.heartbeat_experiment(p_run uuid, p_worker uuid, p_hash text, p_seconds integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.heartbeat_experiment(p_run uuid, p_worker uuid, p_hash text, p_seconds integer) TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION interrupt_expired_experiments(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.interrupt_expired_experiments() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.interrupt_expired_experiments() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION set_model_checksum(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.set_model_checksum() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.set_model_checksum() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION validate_run_output(); Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION ml_experiments.validate_run_output() FROM PUBLIC;
+GRANT ALL ON FUNCTION ml_experiments.validate_run_output() TO myocontrol_ml;
+
+
+--
+-- Name: FUNCTION guard_desktop_session(); Type: ACL; Schema: recognition; Owner: workflow_review
+--
+
+REVOKE ALL ON FUNCTION recognition.guard_desktop_session() FROM PUBLIC;
+GRANT ALL ON FUNCTION recognition.guard_desktop_session() TO myocontrol_recognition;
+
+
+--
+-- Name: TABLE calibration_items; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.calibration_items TO myocontrol_data;
+
+
+--
+-- Name: TABLE labelled_segments; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.labelled_segments TO myocontrol_data;
+
+
+--
+-- Name: TABLE manifest_units; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.manifest_units TO myocontrol_data;
+
+
+--
+-- Name: TABLE recordings; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.recordings TO myocontrol_data;
+
+
+--
+-- Name: TABLE calibration_durations; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.calibration_durations TO myocontrol_data;
+
+
+--
+-- Name: TABLE calibration_subsets; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.calibration_subsets TO myocontrol_data;
+
+
+--
+-- Name: TABLE client_publications; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.client_publications TO myocontrol_data;
+
+
+--
+-- Name: TABLE client_recording_metadata; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.client_recording_metadata TO myocontrol_data;
+
+
+--
+-- Name: TABLE manifest_participants; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.manifest_participants TO myocontrol_data;
+
+
+--
+-- Name: TABLE participants; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.participants TO myocontrol_data;
+
+
+--
+-- Name: TABLE protocol_versions; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.protocol_versions TO myocontrol_data;
+
+
+--
+-- Name: TABLE recording_provenance; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.recording_provenance TO myocontrol_data;
+
+
+--
+-- Name: TABLE research_manifests; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.research_manifests TO myocontrol_data;
+
+
+--
+-- Name: TABLE synthetic_splits; Type: ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE data_protocol.synthetic_splits TO myocontrol_data;
+
+
+--
+-- Name: TABLE access_sessions; Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE identity.access_sessions TO myocontrol_identity;
+
+
+--
+-- Name: TABLE clients; Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE identity.clients TO myocontrol_identity;
+
+
+--
+-- Name: TABLE operators; Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE identity.operators TO myocontrol_identity;
+
+
+--
+-- Name: TABLE operator_directory; Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE identity.operator_directory TO myocontrol_identity;
+
+
+--
+-- Name: TABLE valid_session_ids; Type: ACL; Schema: identity; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE identity.valid_session_ids TO myocontrol_identity;
+
+
+--
+-- Name: TABLE artifacts; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.artifacts TO myocontrol_ml;
+
+
+--
+-- Name: TABLE confusion_counts; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.confusion_counts TO myocontrol_ml;
+
+
+--
+-- Name: TABLE evaluations; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.evaluations TO myocontrol_ml;
+
+
+--
+-- Name: TABLE experiment_runs; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.experiment_runs TO myocontrol_ml;
+
+
+--
+-- Name: TABLE model_classes; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.model_classes TO myocontrol_ml;
+
+
+--
+-- Name: TABLE model_package_items; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.model_package_items TO myocontrol_ml;
+
+
+--
+-- Name: TABLE model_versions; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.model_versions TO myocontrol_ml;
+
+
+--
+-- Name: TABLE outbox_events; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.outbox_events TO myocontrol_ml;
+
+
+--
+-- Name: TABLE published_models; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.published_models TO myocontrol_ml;
+GRANT SELECT ON TABLE ml_experiments.published_models TO myocontrol_reviewer;
+
+
+--
+-- Name: TABLE research_documents; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.research_documents TO myocontrol_ml;
+
+
+--
+-- Name: TABLE research_publications; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.research_publications TO myocontrol_ml;
+
+
+--
+-- Name: TABLE reviewer_results; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.reviewer_results TO myocontrol_ml;
+GRANT SELECT ON TABLE ml_experiments.reviewer_results TO myocontrol_reviewer;
+
+
+--
+-- Name: TABLE signal_summary_jobs; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.signal_summary_jobs TO myocontrol_ml;
+
+
+--
+-- Name: TABLE source_lda_runs; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.source_lda_runs TO myocontrol_ml;
+
+
+--
+-- Name: TABLE workstation_jobs; Type: ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE ml_experiments.workstation_jobs TO myocontrol_ml;
+
+
+--
+-- Name: TABLE desktop_sessions; Type: ACL; Schema: recognition; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE recognition.desktop_sessions TO myocontrol_recognition;
+
+
+--
+-- Name: TABLE model_events; Type: ACL; Schema: recognition; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE recognition.model_events TO myocontrol_recognition;
+
+
+--
+-- Name: TABLE replay_sessions; Type: ACL; Schema: recognition; Owner: workflow_review
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE recognition.replay_sessions TO myocontrol_recognition;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA data_protocol GRANT SELECT,USAGE ON SEQUENCES TO myocontrol_data;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR FUNCTIONS; Type: DEFAULT ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA data_protocol GRANT ALL ON FUNCTIONS TO myocontrol_data;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: data_protocol; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA data_protocol GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO myocontrol_data;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: identity; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA identity GRANT SELECT,USAGE ON SEQUENCES TO myocontrol_identity;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR FUNCTIONS; Type: DEFAULT ACL; Schema: identity; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA identity GRANT ALL ON FUNCTIONS TO myocontrol_identity;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: identity; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA identity GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO myocontrol_identity;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA ml_experiments GRANT SELECT,USAGE ON SEQUENCES TO myocontrol_ml;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR FUNCTIONS; Type: DEFAULT ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA ml_experiments GRANT ALL ON FUNCTIONS TO myocontrol_ml;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: ml_experiments; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA ml_experiments GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO myocontrol_ml;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: recognition; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA recognition GRANT SELECT,USAGE ON SEQUENCES TO myocontrol_recognition;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR FUNCTIONS; Type: DEFAULT ACL; Schema: recognition; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA recognition GRANT ALL ON FUNCTIONS TO myocontrol_recognition;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: recognition; Owner: workflow_review
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE workflow_review IN SCHEMA recognition GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO myocontrol_recognition;
 
 
 --
@@ -2514,27 +3528,36 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Data for Name: service_schema_migrations; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: service_schema_migrations; Type: TABLE DATA; Schema: public; Owner: workflow_review
 --
 
-INSERT INTO public.service_schema_migrations VALUES ('identity', '0001_operators.sql', 'dc60ee1b626c5f7ca1c20d6242f19fa576177187c0f2876ba989204297638baa', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0001_participants.sql', '6853cc658ad0338ce06e8739fecd7ccd2282560abf78f643f8767be52d5d863b', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0002_recordings.sql', 'c797fabc72e4cdc54c50a4c6ad6b7d62481ee9bdec071c14ad626f5b8adf71f1', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0003_synthetic_splits.sql', '1a562688bd19f3d5502194c60c7eee4f404d23d8feb7087a66316f7d25660a2e', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0004_research_splits.sql', '8324dfa833f9af3bb8ff7ed67670ab51c573e5c4a8c75159e5b8d705b28b4567', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0005_calibration.sql', '48a8ccde1ac6f2d4725e0dd21522e13c3546ac0c94971584c626c6f34625f1c4', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0006_client_publication.sql', '92d88728b019a4cc1f5bb09b0359dbc33f8aabc904ade926b5a472eb23dc58ff', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('data_protocol', '0007_recording_channels.sql', '3106c297218063e2708b8cd6982e6e80114b785ebcba824c96d216bd1acaceec', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0001_summary_jobs.sql', '80f8480ad32f2eead3d0cd9160b9954d950ed6da02d8539e9f968f9c00648aea', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0002_source_lda.sql', 'de0557008afc0659102873e978dafc19769c13538868b4fe3f07011bd700a12a', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0003_model_checksum.sql', '4ec7b33966c124df0484c4911ceca1f1217513bebb526dd2a8035b5eda1b9342', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0004_model_outbox.sql', '296be3ca06070145379c66ccf7ade293950557d724280904bc9238487c654c81', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0005_experiment_jobs.sql', 'ba6f8dac74fc3309a1fcf400a9e0ad1f712edea36e936f52de2ebbb81cc64653', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0006_trace_context.sql', 'a29b8b8e855ec4bcb9a1a5b7d78dd51a1650596cdbb2020133e4fab7c2f708b9', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('ml_experiments', '0007_cloud_registry.sql', '8517f793a4bd594c3dea9d3fdc2a3ca07ddd36a547d3b83afae242f4d3ebc882', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('recognition', '0001_replay.sql', '23e9e9291aeaa28da34697ab5983fa94c894b2ac1298735bcd019944ccde1c6f', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('recognition', '0002_model_events.sql', 'c858104309e61b3446b13f7fdeb6ab3e69951f0d867f4fad431c245517bc01e5', '2026-11-24 17:11:53.146359+00');
-INSERT INTO public.service_schema_migrations VALUES ('recognition', '0003_desktop_sessions.sql', '5a7a058f25dd96db3a89ec386d6182d4392c6900fe392a48d91542447a572eee', '2026-11-24 17:11:53.146359+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('identity', '0001_operators.sql', 'dc60ee1b626c5f7ca1c20d6242f19fa576177187c0f2876ba989204297638baa', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0001_participants.sql', '6853cc658ad0338ce06e8739fecd7ccd2282560abf78f643f8767be52d5d863b', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0002_recordings.sql', 'c797fabc72e4cdc54c50a4c6ad6b7d62481ee9bdec071c14ad626f5b8adf71f1', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0003_synthetic_splits.sql', '1a562688bd19f3d5502194c60c7eee4f404d23d8feb7087a66316f7d25660a2e', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0004_research_splits.sql', '8324dfa833f9af3bb8ff7ed67670ab51c573e5c4a8c75159e5b8d705b28b4567', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0005_calibration.sql', '48a8ccde1ac6f2d4725e0dd21522e13c3546ac0c94971584c626c6f34625f1c4', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0006_client_publication.sql', '92d88728b019a4cc1f5bb09b0359dbc33f8aabc904ade926b5a472eb23dc58ff', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0007_recording_channels.sql', '3106c297218063e2708b8cd6982e6e80114b785ebcba824c96d216bd1acaceec', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0008_recording_library.sql', '9a376ba0645277774c2703a57dca7f03caab27f5d6884c01af2a7997a2dc60dd', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0001_summary_jobs.sql', '80f8480ad32f2eead3d0cd9160b9954d950ed6da02d8539e9f968f9c00648aea', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0002_source_lda.sql', 'de0557008afc0659102873e978dafc19769c13538868b4fe3f07011bd700a12a', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0003_model_checksum.sql', '4ec7b33966c124df0484c4911ceca1f1217513bebb526dd2a8035b5eda1b9342', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0004_model_outbox.sql', '296be3ca06070145379c66ccf7ade293950557d724280904bc9238487c654c81', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0005_experiment_jobs.sql', 'ba6f8dac74fc3309a1fcf400a9e0ad1f712edea36e936f52de2ebbb81cc64653', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0006_trace_context.sql', 'a29b8b8e855ec4bcb9a1a5b7d78dd51a1650596cdbb2020133e4fab7c2f708b9', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0007_cloud_registry.sql', '8517f793a4bd594c3dea9d3fdc2a3ca07ddd36a547d3b83afae242f4d3ebc882', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0008_research_publications.sql', '74be00f5c190e3e3a25eb2df5562b5ce441c2ee9ac8e7d08e684b60c1197352f', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('recognition', '0001_replay.sql', '23e9e9291aeaa28da34697ab5983fa94c894b2ac1298735bcd019944ccde1c6f', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('recognition', '0002_model_events.sql', 'c858104309e61b3446b13f7fdeb6ab3e69951f0d867f4fad431c245517bc01e5', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('recognition', '0003_desktop_sessions.sql', '5a7a058f25dd96db3a89ec386d6182d4392c6900fe392a48d91542447a572eee', '2026-11-28 16:10:13.600024+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0009_original_recording_status.sql', 'f5e8214e7a0151aa2e6e208cbd17a8af15d93181c303119c6b78c8ba76a2252a', '2026-11-28 16:32:41.144364+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0009_workstation_jobs.sql', '85819339c97dd27ba45f41fe6abac4131f68c73a9ac0d84c05d042714375c1ab', '2026-11-28 16:52:00.752874+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0010_import_and_evaluation.sql', 'e96dc08d251e112728730f2010531acfe7ad239319f549d334b85b709abb392c', '2026-11-28 16:52:00.752874+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0011_workflow_null_guards.sql', '0708044341c93b365d5bc806a9a08372a5fd135a6e38e89965036232c65cc8f2', '2026-11-28 16:52:35.628144+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0012_source_parent_provenance.sql', '1d8356e9b27703457715c9d8a380118d18080d57d5e0ba69eb6746a60092d8f2', '2026-11-28 16:55:36.289357+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('ml_experiments', '0013_workstation_progress.sql', '73aece3d19663067e78bc807e5ea7c25447ad4a195c7f833e2a399704ce05c37', '2026-11-28 16:55:36.289357+00');
+INSERT INTO public.service_schema_migrations (service, name, checksum, applied_at) VALUES ('data_protocol', '0010_original_annotations.sql', 'f3bd12a2a93b1dd5d1598f3d0c32bb2d9a5e318b6ae1f143d60fadc0cc0787bf', '2026-11-28 16:58:04.977229+00');
 
 
 --

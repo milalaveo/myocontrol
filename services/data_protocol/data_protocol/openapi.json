@@ -237,6 +237,44 @@
             "title": "Local Recording Id",
             "type": "string"
           },
+          "original_annotations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalAnnotations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "original_recording_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "stopped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Recording Status"
+          },
+          "original_sample_count": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Sample Count"
+          },
           "original_sha256": {
             "pattern": "^[0-9a-f]{64}$",
             "title": "Original Sha256",
@@ -329,6 +367,85 @@
           "original_start_sample"
         ],
         "title": "ClientRecordingCreate",
+        "type": "object"
+      },
+      "GuidedSessionDescriptor": {
+        "additionalProperties": false,
+        "properties": {
+          "budget": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Budget",
+            "type": "integer"
+          },
+          "calibration_recording_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 120,
+            "title": "Calibration Recording Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "participant_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Participant Key",
+            "type": "string"
+          },
+          "placement_note": {
+            "maxLength": 1000,
+            "title": "Placement Note",
+            "type": "string"
+          },
+          "recording_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 120,
+            "title": "Recording Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "stopped",
+              "failed",
+              "interrupted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "test_recording_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 120,
+            "title": "Test Recording Ids",
+            "type": "array"
+          },
+          "test_repetitions": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Test Repetitions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "participant_key",
+          "status",
+          "budget",
+          "test_repetitions",
+          "recording_ids",
+          "calibration_recording_ids",
+          "test_recording_ids",
+          "placement_note"
+        ],
+        "title": "GuidedSessionDescriptor",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -437,6 +554,509 @@
           "checksum"
         ],
         "title": "ManifestResponse",
+        "type": "object"
+      },
+      "OriginalAnnotations": {
+        "additionalProperties": false,
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/OriginalLabel"
+            },
+            "maxItems": 1000,
+            "title": "Segments",
+            "type": "array"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuidedSessionDescriptor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "segments"
+        ],
+        "title": "OriginalAnnotations",
+        "type": "object"
+      },
+      "OriginalLabel": {
+        "additionalProperties": false,
+        "properties": {
+          "end_sample": {
+            "minimum": 1.0,
+            "title": "End Sample",
+            "type": "integer"
+          },
+          "gesture": {
+            "pattern": "^[A-Za-z0-9_-]{1,100}$",
+            "title": "Gesture",
+            "type": "string"
+          },
+          "repetition": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Repetition",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "research",
+              "source_train",
+              "calibration",
+              "test"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "start_sample": {
+            "minimum": 0.0,
+            "title": "Start Sample",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gesture",
+          "start_sample",
+          "end_sample",
+          "role",
+          "repetition"
+        ],
+        "title": "OriginalLabel",
+        "type": "object"
+      },
+      "OriginalRecording": {
+        "properties": {
+          "available_end_sample": {
+            "title": "Available End Sample",
+            "type": "integer"
+          },
+          "channel_count": {
+            "title": "Channel Count",
+            "type": "integer"
+          },
+          "channel_map": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Channel Map",
+            "type": "array"
+          },
+          "completeness": {
+            "enum": [
+              "complete",
+              "partial",
+              "unknown"
+            ],
+            "title": "Completeness",
+            "type": "string"
+          },
+          "gesture_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gesture Codes",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "original_recording_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "stopped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Recording Status"
+          },
+          "original_sample_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Sample Count"
+          },
+          "original_sha256": {
+            "title": "Original Sha256",
+            "type": "string"
+          },
+          "part_count": {
+            "title": "Part Count",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "received_samples": {
+            "title": "Received Samples",
+            "type": "integer"
+          },
+          "sample_rate_hz": {
+            "title": "Sample Rate Hz",
+            "type": "number"
+          },
+          "source_kind": {
+            "enum": [
+              "synthetic",
+              "dataset",
+              "device"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_participant_key": {
+            "title": "Source Participant Key",
+            "type": "string"
+          },
+          "source_version": {
+            "title": "Source Version",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_participant_key",
+          "source_kind",
+          "source_name",
+          "source_version",
+          "sample_rate_hz",
+          "channel_count",
+          "channel_map",
+          "units",
+          "original_sha256",
+          "received_samples",
+          "available_end_sample",
+          "part_count",
+          "received_at",
+          "original_sample_count",
+          "original_recording_status",
+          "completeness"
+        ],
+        "title": "OriginalRecording",
+        "type": "object"
+      },
+      "OriginalRecordingDetail": {
+        "properties": {
+          "available_end_sample": {
+            "title": "Available End Sample",
+            "type": "integer"
+          },
+          "channel_count": {
+            "title": "Channel Count",
+            "type": "integer"
+          },
+          "channel_map": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Channel Map",
+            "type": "array"
+          },
+          "completeness": {
+            "enum": [
+              "complete",
+              "partial",
+              "unknown"
+            ],
+            "title": "Completeness",
+            "type": "string"
+          },
+          "gesture_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gesture Codes",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "original_annotations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalAnnotations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "original_recording_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "stopped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Recording Status"
+          },
+          "original_sample_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Sample Count"
+          },
+          "original_sha256": {
+            "title": "Original Sha256",
+            "type": "string"
+          },
+          "part_count": {
+            "title": "Part Count",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "received_samples": {
+            "title": "Received Samples",
+            "type": "integer"
+          },
+          "sample_rate_hz": {
+            "title": "Sample Rate Hz",
+            "type": "number"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/RecordingLabel"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "source_kind": {
+            "enum": [
+              "synthetic",
+              "dataset",
+              "device"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_participant_key": {
+            "title": "Source Participant Key",
+            "type": "string"
+          },
+          "source_version": {
+            "title": "Source Version",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_participant_key",
+          "source_kind",
+          "source_name",
+          "source_version",
+          "sample_rate_hz",
+          "channel_count",
+          "channel_map",
+          "units",
+          "original_sha256",
+          "received_samples",
+          "available_end_sample",
+          "part_count",
+          "received_at",
+          "original_sample_count",
+          "original_recording_status",
+          "completeness",
+          "segments"
+        ],
+        "title": "OriginalRecordingDetail",
+        "type": "object"
+      },
+      "OriginalRecordingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OriginalRecording"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "next_offset"
+        ],
+        "title": "OriginalRecordingPage",
+        "type": "object"
+      },
+      "OriginalRecordingPreview": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "recording": {
+            "$ref": "#/components/schemas/OriginalRecording"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "stride": {
+            "title": "Stride",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recording",
+          "points",
+          "stride",
+          "scope"
+        ],
+        "title": "OriginalRecordingPreview",
+        "type": "object"
+      },
+      "OriginalSignalWindow": {
+        "properties": {
+          "channel_map": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Channel Map",
+            "type": "array"
+          },
+          "end_sample": {
+            "title": "End Sample",
+            "type": "integer"
+          },
+          "format": {
+            "const": "myocontrol-signal-window-v1",
+            "title": "Format",
+            "type": "string"
+          },
+          "next_start_sample": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Start Sample"
+          },
+          "recording_id": {
+            "title": "Recording Id",
+            "type": "string"
+          },
+          "sample_rate_hz": {
+            "title": "Sample Rate Hz",
+            "type": "number"
+          },
+          "samples": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "source_kind": {
+            "enum": [
+              "synthetic",
+              "dataset",
+              "device"
+            ],
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_version": {
+            "title": "Source Version",
+            "type": "string"
+          },
+          "start_sample": {
+            "title": "Start Sample",
+            "type": "integer"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "recording_id",
+          "start_sample",
+          "end_sample",
+          "next_start_sample",
+          "sample_rate_hz",
+          "channel_map",
+          "units",
+          "source_kind",
+          "source_name",
+          "source_version",
+          "samples"
+        ],
+        "title": "OriginalSignalWindow",
         "type": "object"
       },
       "OwnedRecording": {
@@ -706,6 +1326,27 @@
         "title": "ParticipantResponse",
         "type": "object"
       },
+      "PreviewPoint": {
+        "properties": {
+          "sample": {
+            "title": "Sample",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sample",
+          "values"
+        ],
+        "title": "PreviewPoint",
+        "type": "object"
+      },
       "ProtocolCreate": {
         "properties": {
           "gesture_codes": {
@@ -851,6 +1492,62 @@
           "samples"
         ],
         "title": "RecordingCreate",
+        "type": "object"
+      },
+      "RecordingLabel": {
+        "properties": {
+          "end_sample": {
+            "title": "End Sample",
+            "type": "integer"
+          },
+          "gesture_code": {
+            "title": "Gesture Code",
+            "type": "string"
+          },
+          "repetition": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetition"
+          },
+          "repetition_key": {
+            "title": "Repetition Key",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "research",
+                  "source_train",
+                  "calibration",
+                  "test"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "start_sample": {
+            "title": "Start Sample",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gesture_code",
+          "repetition_key",
+          "start_sample",
+          "end_sample"
+        ],
+        "title": "RecordingLabel",
         "type": "object"
       },
       "RecordingResponse": {
@@ -1284,13 +1981,6 @@
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -1336,7 +2026,7 @@
       "name": "MyoControl repository",
       "url": "https://github.com/milalaveo/myocontrol"
     },
-    "description": "Implemented MyoControl API. Cloud registries are read-only. General training belongs to a local workstation; live acquisition/calibration belongs to Electron. Legacy Data/ML/replay operations are private single-host development APIs. Examples are synthetic; passwords/tokens/UUIDs/digests shown here are not live credentials or measured results.",
+    "description": "Implemented MyoControl API. Cloud registries expose owner-scoped reads and authenticated publication of locally computed research. General training belongs to a local workstation; live acquisition/calibration belongs to Electron. Legacy Data/ML/replay operations are private single-host development APIs. Examples are synthetic; passwords/tokens/UUIDs/digests shown here are not live credentials or measured results.",
     "title": "Data and Protocol API",
     "version": "0.1.0"
   },
@@ -2746,6 +3436,1169 @@
         "summary": "Publish a desktop recording part",
         "tags": [
           "desktop publications"
+        ]
+      }
+    },
+    "/v1/client-recordings/library": {
+      "get": {
+        "description": "Owner-scoped library grouped by original signal identity, hiding transport chunks. Completeness distinguishes complete, partial and unknown legacy uploads. Signal ranges require a complete recording and retain original samples; previews are explicitly decimated and must not be used for training. Labels use original half-open sample coordinates.",
+        "operationId": "listing_v1_client_recordings_library_get",
+        "parameters": [
+          {
+            "example": 25,
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "example": 0,
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "example": "00000000-0000-4000-8000-000000000011",
+            "in": "header",
+            "name": "x-operator-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Operator-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "available_end_sample": 2,
+                      "channel_count": 4,
+                      "channel_map": [
+                        0,
+                        1,
+                        2,
+                        3
+                      ],
+                      "completeness": "complete",
+                      "gesture_codes": [
+                        "rest"
+                      ],
+                      "id": "00000000-0000-4000-8000-000000000030",
+                      "original_recording_status": "completed",
+                      "original_sample_count": 2,
+                      "original_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "part_count": 1,
+                      "received_at": "2026-11-24T10:00:00Z",
+                      "received_samples": 2,
+                      "sample_rate_hz": 1000,
+                      "source_kind": "synthetic",
+                      "source_name": "tutorial",
+                      "source_participant_key": "tutorial-local",
+                      "source_version": "1",
+                      "units": "arbitrary"
+                    }
+                  ],
+                  "next_offset": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/OriginalRecordingPage"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Authenticated context required"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Authenticated context required",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer for operator routes; Basic for development proxy routes when a challenge is returned.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording not found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording not found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording upload is incomplete"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording upload is incomplete",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "detail": [
+                        {
+                          "loc": [
+                            "query",
+                            "limit"
+                          ],
+                          "msg": "Input should be less than or equal to 100",
+                          "type": "less_than_equal"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Input validation failed. Framework validation uses a detail array; explicit application validation can return a detail string.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Internal server error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Signal artifact missing or invalid"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Signal artifact missing or invalid",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "GatewayKey": []
+          }
+        ],
+        "summary": "List original recordings",
+        "tags": [
+          "recording library"
+        ]
+      }
+    },
+    "/v1/client-recordings/library/{identifier}": {
+      "get": {
+        "description": "Owner-scoped library grouped by original signal identity, hiding transport chunks. Completeness distinguishes complete, partial and unknown legacy uploads. Signal ranges require a complete recording and retain original samples; previews are explicitly decimated and must not be used for training. Labels use original half-open sample coordinates.",
+        "operationId": "detail_v1_client_recordings_library__identifier__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Identifier",
+              "type": "string"
+            }
+          },
+          {
+            "example": "00000000-0000-4000-8000-000000000011",
+            "in": "header",
+            "name": "x-operator-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Operator-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "available_end_sample": 2,
+                  "channel_count": 4,
+                  "channel_map": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "completeness": "complete",
+                  "gesture_codes": [
+                    "rest"
+                  ],
+                  "id": "00000000-0000-4000-8000-000000000030",
+                  "original_recording_status": "completed",
+                  "original_sample_count": 2,
+                  "original_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "part_count": 1,
+                  "received_at": "2026-11-24T10:00:00Z",
+                  "received_samples": 2,
+                  "sample_rate_hz": 1000,
+                  "segments": [
+                    {
+                      "end_sample": 2,
+                      "gesture_code": "rest",
+                      "repetition_key": "demo-1",
+                      "start_sample": 0
+                    }
+                  ],
+                  "source_kind": "synthetic",
+                  "source_name": "tutorial",
+                  "source_participant_key": "tutorial-local",
+                  "source_version": "1",
+                  "units": "arbitrary"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/OriginalRecordingDetail"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Authenticated context required"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Authenticated context required",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer for operator routes; Basic for development proxy routes when a challenge is returned.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording not found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording not found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording upload is incomplete"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording upload is incomplete",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "detail": [
+                        {
+                          "loc": [
+                            "query",
+                            "limit"
+                          ],
+                          "msg": "Input should be less than or equal to 100",
+                          "type": "less_than_equal"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Input validation failed. Framework validation uses a detail array; explicit application validation can return a detail string.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Internal server error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Signal artifact missing or invalid"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Signal artifact missing or invalid",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "GatewayKey": []
+          }
+        ],
+        "summary": "Read a recording and its labels",
+        "tags": [
+          "recording library"
+        ]
+      }
+    },
+    "/v1/client-recordings/library/{identifier}/preview": {
+      "get": {
+        "description": "Owner-scoped library grouped by original signal identity, hiding transport chunks. Completeness distinguishes complete, partial and unknown legacy uploads. Signal ranges require a complete recording and retain original samples; previews are explicitly decimated and must not be used for training. Labels use original half-open sample coordinates.",
+        "operationId": "preview_v1_client_recordings_library__identifier__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Identifier",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_points",
+            "required": false,
+            "schema": {
+              "default": 1500,
+              "maximum": 3000,
+              "minimum": 100,
+              "title": "Max Points",
+              "type": "integer"
+            }
+          },
+          {
+            "example": "00000000-0000-4000-8000-000000000011",
+            "in": "header",
+            "name": "x-operator-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Operator-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "points": [
+                    {
+                      "sample": 0,
+                      "values": [
+                        1,
+                        2,
+                        3,
+                        4
+                      ]
+                    }
+                  ],
+                  "recording": {
+                    "available_end_sample": 2,
+                    "channel_count": 4,
+                    "channel_map": [
+                      0,
+                      1,
+                      2,
+                      3
+                    ],
+                    "completeness": "complete",
+                    "gesture_codes": [
+                      "rest"
+                    ],
+                    "id": "00000000-0000-4000-8000-000000000030",
+                    "original_recording_status": "completed",
+                    "original_sample_count": 2,
+                    "original_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "part_count": 1,
+                    "received_at": "2026-11-24T10:00:00Z",
+                    "received_samples": 2,
+                    "sample_rate_hz": 1000,
+                    "source_kind": "synthetic",
+                    "source_name": "tutorial",
+                    "source_participant_key": "tutorial-local",
+                    "source_version": "1",
+                    "units": "arbitrary"
+                  },
+                  "scope": "Decimated display projection; original samples remain unchanged",
+                  "stride": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/OriginalRecordingPreview"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Authenticated context required"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Authenticated context required",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer for operator routes; Basic for development proxy routes when a challenge is returned.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording not found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording not found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording upload is incomplete"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording upload is incomplete",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "detail": [
+                        {
+                          "loc": [
+                            "query",
+                            "limit"
+                          ],
+                          "msg": "Input should be less than or equal to 100",
+                          "type": "less_than_equal"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Input validation failed. Framework validation uses a detail array; explicit application validation can return a detail string.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Internal server error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Signal artifact missing or invalid"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Signal artifact missing or invalid",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "GatewayKey": []
+          }
+        ],
+        "summary": "Read a bounded display projection",
+        "tags": [
+          "recording library"
+        ]
+      }
+    },
+    "/v1/client-recordings/library/{identifier}/signal": {
+      "get": {
+        "description": "Owner-scoped library grouped by original signal identity, hiding transport chunks. Completeness distinguishes complete, partial and unknown legacy uploads. Signal ranges require a complete recording and retain original samples; previews are explicitly decimated and must not be used for training. Labels use original half-open sample coordinates.",
+        "operationId": "signal_v1_client_recordings_library__identifier__signal_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identifier",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Identifier",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_sample",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Start Sample",
+              "type": "integer"
+            }
+          },
+          {
+            "example": 25,
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10000,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "example": "00000000-0000-4000-8000-000000000011",
+            "in": "header",
+            "name": "x-operator-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Operator-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "channel_map": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "end_sample": 2,
+                  "format": "myocontrol-signal-window-v1",
+                  "next_start_sample": null,
+                  "recording_id": "00000000-0000-4000-8000-000000000030",
+                  "sample_rate_hz": 1000,
+                  "samples": [
+                    [
+                      1,
+                      2,
+                      3,
+                      4
+                    ],
+                    [
+                      2,
+                      3,
+                      4,
+                      5
+                    ]
+                  ],
+                  "source_kind": "synthetic",
+                  "source_name": "tutorial",
+                  "source_version": "1",
+                  "start_sample": 0,
+                  "units": "arbitrary"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/OriginalSignalWindow"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Authenticated context required"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Authenticated context required",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer for operator routes; Basic for development proxy routes when a challenge is returned.",
+                "example": "Bearer",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording not found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording not found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Recording upload is incomplete"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Recording upload is incomplete",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation": {
+                    "value": {
+                      "detail": [
+                        {
+                          "loc": [
+                            "query",
+                            "limit"
+                          ],
+                          "msg": "Input should be less than or equal to 100",
+                          "type": "less_than_equal"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ApiError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Input validation failed. Framework validation uses a detail array; explicit application validation can return a detail string.",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Internal server error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal server error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Signal artifact missing or invalid"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Signal artifact missing or invalid",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Request correlation identifier, generated when no valid incoming identifier is supplied.",
+                "example": "tutorial-request-1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "GatewayKey": []
+          }
+        ],
+        "summary": "Read an original signal range",
+        "tags": [
+          "recording library"
         ]
       }
     },

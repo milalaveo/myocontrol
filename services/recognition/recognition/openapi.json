@@ -241,13 +241,6 @@
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -286,7 +279,7 @@
       "name": "MyoControl repository",
       "url": "https://github.com/milalaveo/myocontrol"
     },
-    "description": "Implemented MyoControl API. Cloud registries are read-only. General training belongs to a local workstation; live acquisition/calibration belongs to Electron. Legacy Data/ML/replay operations are private single-host development APIs. Examples are synthetic; passwords/tokens/UUIDs/digests shown here are not live credentials or measured results.",
+    "description": "Implemented MyoControl API. Cloud registries expose owner-scoped reads and authenticated publication of locally computed research. General training belongs to a local workstation; live acquisition/calibration belongs to Electron. Legacy Data/ML/replay operations are private single-host development APIs. Examples are synthetic; passwords/tokens/UUIDs/digests shown here are not live credentials or measured results.",
     "title": "Recognition API",
     "version": "0.1.0"
   },

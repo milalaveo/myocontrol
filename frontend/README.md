@@ -18,15 +18,22 @@ For local development, run `npm ci` and `npm run dev` in this directory. Vite fo
 
 ## Implemented
 
-- Recordings: owned desktop uploads, real channel mapping/sample rate/length, source labels, pagination and JSON signal download. Long recordings appear as uploaded parts; an upload is not an experiment/model/evaluation.
+- Desktop download selector in the navigation footer: Windows x64 and macOS Apple Silicon/Intel installers from the latest public GitHub release, with a releases-page fallback when lookup fails. Linux is not advertised without a build.
+- Public `/how-it-works` quick guide, available without an operator session. Login uses a short system description and a locally served EMG photograph.
+
+Login photo: courtesy of the researchers / MIT, [Muscle signals can pilot a robot](https://news.mit.edu/2020/conduct-a-bot-muscle-signals-can-pilot-robot-mit-csail-0427). MIT News makes downloadable images available for noncommercial use under CC BY-NC-ND and explicitly permits cropping to size; see [image reuse terms](https://news.mit.edu/terms-of-use). The locally served `public/images/emg-login.jpg` is unchanged; responsive CSS crops the display. Source: `https://news.mit.edu/sites/default/files/styles/news_article__image_gallery/public/images/202004/02%2520-%2520controlling%2520drone%2520option%25201.jpg?itok=2aIgfEiF`. This illustrates external EMG research, not a MyoControl trial or an MIT endorsement.
+
+- Recordings: owner-scoped original recordings assembled from uploaded parts, real channel mapping/sample rate/length, source labels, pagination and complete JSON export. Visualization shows bounded signal previews and actual labelled intervals. Upload completeness and original capture status are separate; stopped/unknown captures never become calibration recordings through export. Older deployments expose explicitly identified transport parts as a fallback.
 
 - Experiments: owner-filtered run history, execution location, status and reproducibility details.
-- Models: published versions, family/condition and package metadata.
-- Results: accuracy, macro F1, rest false activation (N/A remains N/A), raw evaluation detail including confusion counts.
+- Workstation jobs: queue source fitting for LDA/SVM/MLP from explicitly selected uploaded recordings, view actual worker phases, retry failed/interrupted work as a new job and open the published model. Lost submission responses retain the same idempotency key.
+- Models: published versions, family/condition, source/parent provenance and safe JSON package download.
+- Results: executor-computed accuracy, balanced accuracy, macro F1, per-class metrics, confusion counts and rest false activation (N/A remains N/A). Compare two to six saved results only when target participant and frozen dataset digest match. Model, run and dataset links preserve provenance.
+- Frozen datasets: immutable membership, participant, calibration/test role, repetitions and snapshot digest.
 - Protected routes and direct record links, browser history, URL-based pagination, manual refresh, loading/error/empty states, centralized expired-session handling and cancellation of outdated requests.
 - Field-level sign-in validation, disabled duplicate submissions, cleared rejected passwords and global render recovery through ErrorBoundary.
 
-These screens read the new generic registry. Old synthetic `source_lda_runs` are not automatically migrated into it. An empty account has empty lists; the portal does not invent models or scientific results. General training remains on the local workstation. Submission/remote worker execution/publication and package downloads are still to be implemented, so no new training button is shown.
+These screens read the new generic registry. Old synthetic `source_lda_runs` are not automatically migrated into it. An empty account has empty lists; the portal does not invent models or scientific results. Desktop publication stores reports and model artifacts atomically; the browser does not recalculate metrics. General training executes on an authenticated local workstation worker; the web queues and tracks jobs. Source packages preserve the original provenance identities for import in Desktop. New endpoints require deployment of the matching gateway and services.
 
 ## Local desktop scope
 
@@ -41,7 +48,7 @@ Live recognition, acquisition, calibration/adaptation, hand control and replay b
 | Components, pages and API services                 | `src/components/`, `src/pages/`, `src/services/`; orchestration in hooks/context.                     |
 | Form validation, global error handling and loading | `LoginForm`, `services/http`, `ErrorBoundary`, `AuthContext` and `useRegistry`.                       |
 | Unit tests for at least three key components       | `LoginForm`, `RegistryTable`, `RegistryDetails` and `ErrorBoundary`; additional HTTP-client tests.    |
-| One or two e2e scenarios                           | Two Playwright scenarios, each run on desktop, tablet and mobile.                                     |
+| Browser scenarios                                  | Eight Playwright scenarios, each run on desktop, tablet and mobile.                                   |
 
 ## Verification
 
@@ -58,10 +65,16 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-There are 17 unit tests across components, browser session restoration and the HTTP client. The two e2e scenarios each run at 1440 px, 768 px and 390 px (six executions):
+There are 17 unit tests across components, browser session restoration and the HTTP client. Eight e2e scenarios run at 1440 px, 768 px and 390 px (24 executions):
 
 1. Invalid/valid login, paginated experiments, details and browser Back, page-reload session restoration, model/results navigation, synced recordings and JSON download, N/A metrics and logout.
 2. Protected deep-link restoration, API-error retry, empty registry, expired session and reauthentication.
+3. Login introduction, compact platform download selector and public quick guide.
+4. Release lookup failure retains a working releases-page link.
+5. Original recording visualization, labels, channel selection and complete JSON export.
+6. Saved-result comparison and incompatible-target/dataset rejection.
+7. Workstation submission, lost-response idempotency, worker wait/failure/new retry and model links.
+8. Portable source-package export preserves original provenance identities.
 
 Playwright starts the production preview server on port 4173 and intercepts `/api` with isolated synthetic fixtures; it does not require Docker or real credentials and does not write to the database. These are frontend browser tests with a controlled API boundary. Backend/database integration is verified separately by gateway tests. The normal Docker app uses the actual API; no fixture data are bundled into production.
 

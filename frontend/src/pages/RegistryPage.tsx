@@ -29,6 +29,7 @@ export default function RegistryPage({ collection }: { collection: Collection })
       : 1
   const offset = (pageNumber - 1) * PAGE_SIZE
   const [refresh, setRefresh] = useState(0)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const state = useRegistry(collection, offset, id, refresh)
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -64,6 +65,30 @@ export default function RegistryPage({ collection }: { collection: Collection })
         </Button>
       </div>
       {state.status === 'error' && <ErrorNotice message={state.message} />}
+      {collection === 'runs' && !id && (
+        <p>
+          <Link className="text-link" to="/experiments/jobs">
+            Train source models on a workstation
+          </Link>
+        </p>
+      )}
+      {collection === 'results' && !id && (
+        <div className="comparison-actions">
+          <Button
+            size="sm"
+            kind="tertiary"
+            disabled={selectedIds.length < 2}
+            onClick={() => navigate(`/results/compare?ids=${selectedIds.join(',')}`)}
+          >
+            Compare selected ({selectedIds.length})
+          </Button>
+          {selectedIds.length > 0 && (
+            <Button size="sm" kind="ghost" onClick={() => setSelectedIds([])}>
+              Clear selection
+            </Button>
+          )}
+        </div>
+      )}
       {id ? (
         <section aria-busy={state.status === 'loading'} className="details-section">
           <Button
@@ -109,6 +134,17 @@ export default function RegistryPage({ collection }: { collection: Collection })
             <RegistryTable
               collection={collection}
               rows={state.page.items}
+              selectedIds={selectedIds}
+              onToggle={
+                collection === 'results'
+                  ? (itemId) =>
+                      setSelectedIds((items) =>
+                        items.includes(itemId)
+                          ? items.filter((item) => item !== itemId)
+                          : [...items, itemId],
+                      )
+                  : undefined
+              }
               onSelect={(itemId) => navigate(`${config.path}/${itemId}${locationSearch(search)}`)}
             />
           )}

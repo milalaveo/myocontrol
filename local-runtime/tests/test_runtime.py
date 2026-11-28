@@ -7,7 +7,10 @@ from unittest.mock import patch
 
 from myocontrol_runtime.acquisition.bitalino_source import BitalinoSource
 from myocontrol_runtime.engine import Engine
-from myocontrol_runtime.processing.features import extract_features, NORMALIZED_PREPROCESSING
+from myocontrol_runtime.processing.features import (
+    extract_features,
+    NORMALIZED_PREPROCESSING,
+)
 from myocontrol_runtime.recognition.classifier import Classifier
 from myocontrol_runtime.signals import read_signal, validate_samples
 from myocontrol_runtime.storage.store import Store
@@ -126,6 +129,18 @@ class RuntimeTests(unittest.TestCase):
         )
         return path
 
+    def test_declared_input_units_are_enforced_for_every_source_kind(self):
+        path = self.model(channels=2)
+        body = json.loads(path.read_text())
+        body["feature_config"].update(units="ADC counts", channel_map=[0, 1])
+        model = Classifier.from_bytes(json.dumps(body).encode(), "adc-model.json")
+        for kind in ("synthetic", "dataset", "device"):
+            metadata = {**META, "source_kind": kind, "channel_map": [0, 1]}
+            with self.subTest(source_kind=kind):
+                with self.assertRaisesRegex(ValueError, "units"):
+                    model.prepare(metadata)
+                model.prepare({**metadata, "units": "ADC counts"})
+
     def test_selected_model_survives_restart_without_original_file(self):
         path = self.model()
         engine = Engine(self.directory, lambda *_: None)
@@ -231,7 +246,12 @@ class RuntimeTests(unittest.TestCase):
         body["coefficients"] = [[1] + [0] * 9]
         body["intercepts"] = [-1]
         path.write_text(json.dumps(body), encoding="utf-8")
-        metadata = {**META, "channel_map": [0, 1], "source_kind": "device", "units": "adc_counts"}
+        metadata = {
+            **META,
+            "channel_map": [0, 1],
+            "source_kind": "device",
+            "units": "adc_counts",
+        }
         engine = Engine(self.directory, lambda *_: None)
         try:
             engine.load_model(path)
@@ -275,7 +295,7 @@ class RuntimeTests(unittest.TestCase):
     def test_invalid_model_channel_mapping_is_rejected(self):
         path = self.model(channels=2)
         body = json.loads(path.read_text(encoding="utf-8"))
-        for mapping in ([0, 0], [0], [0, 6], [True, 1]):
+        for mapping in ([0, 0], [0], [0, 12], [True, 1]):
             body["feature_config"]["channel_map"] = mapping
             path.write_text(json.dumps(body), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "channel mapping"):
@@ -290,7 +310,9 @@ class RuntimeTests(unittest.TestCase):
         shifted_scaled = extract_features(samples * 200 + [514, 508], **options)
         np.testing.assert_allclose(features, shifted_scaled, rtol=1e-12, atol=1e-12)
         self.assertAlmostEqual(features[6] / features[1], 2)
-        np.testing.assert_array_equal(extract_features([[514, 508]] * 200, **options), [0] * 10)
+        np.testing.assert_array_equal(
+            extract_features([[514, 508]] * 200, **options), [0] * 10
+        )
         with self.assertRaises(ValueError):
             extract_features(samples, channels=2, preprocessing="unknown")
 
@@ -308,7 +330,12 @@ class RuntimeTests(unittest.TestCase):
         )
         path.write_text(json.dumps(body), encoding="utf-8")
         engine = Engine(self.directory, lambda *_: None)
-        metadata = {**META, "channel_map": [0, 1], "source_kind": "device", "units": "ADC counts"}
+        metadata = {
+            **META,
+            "channel_map": [0, 1],
+            "source_kind": "device",
+            "units": "ADC counts",
+        }
         try:
             engine.load_model(path)
             self.assertIn("unvalidated", engine.status()["recognition"])
@@ -316,8 +343,12 @@ class RuntimeTests(unittest.TestCase):
             self.assertTrue(enabled)
             self.assertIn("Experimental", message)
             self.assertTrue(engine.classifier.summary()["experimental"])
-            self.assertEqual(engine.classifier.feed([[514, 508]] * 200)[0]["command"], "neutral")
-            engine.classifier.prepare({**metadata, "source_kind": "dataset", "units": "dataset-native"})
+            self.assertEqual(
+                engine.classifier.feed([[514, 508]] * 200)[0]["command"], "neutral"
+            )
+            engine.classifier.prepare(
+                {**metadata, "source_kind": "dataset", "units": "dataset-native"}
+            )
             with self.assertRaises(ValueError):
                 engine.classifier.prepare({**metadata, "units": "mV"})
             with self.assertRaises(ValueError):
@@ -364,7 +395,10 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(captured["rate"], 1000)
             self.assertTrue(captured["closed"])
             self.assertEqual(engine.status()["command"], "neutral")
-            self.assertEqual(engine.recordings()["items"][0]["status"], "failed")
+            self.assertEqual(
+                engine.list_recording_drafts()["items"][0]["status"], "failed"
+            )
+            self.assertEqual(engine.recordings()["items"], [])
         finally:
             engine.close()
 

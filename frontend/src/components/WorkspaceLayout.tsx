@@ -17,6 +17,7 @@ import { collectionKeys, collections } from '../config/collections'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../services/http'
 import ErrorNotice from './ErrorNotice'
+import DesktopDownload from './DesktopDownload'
 
 export default function WorkspaceLayout() {
   const { session, signOut } = useAuth()
@@ -95,6 +96,12 @@ export default function WorkspaceLayout() {
               )
             })}
           </SideNavItems>
+          <div className="workspace-nav-footer">
+            <DesktopDownload />
+            <Link className="text-link" to="/how-it-works" onClick={() => setNavOpen(false)}>
+              How it works?
+            </Link>
+          </div>
         </SideNav>
       </Header>
       <Content id="main-content" className="cloud-content">

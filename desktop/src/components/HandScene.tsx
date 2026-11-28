@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Group, MathUtils } from 'three'
+import { Group, MathUtils, PerspectiveCamera } from 'three'
 
 export interface HandSceneProps {
   gesture: string
@@ -141,6 +141,22 @@ function ContextMonitor({ onLost }: { onLost: () => void }) {
   return null
 }
 
+function HandCamera() {
+  const camera = useThree((state) => state.camera)
+  const { width, height } = useThree((state) => state.size)
+  useEffect(() => {
+    if (!(camera instanceof PerspectiveCamera)) return
+    // Moving from distance 8 to 8 / 1.5 enlarges the actual hand by 50%.
+    // Keep its full gesture envelope inside narrow portrait previews as well.
+    const aspect = Math.max(width / Math.max(height, 1), 0.1)
+    const horizontalFit = 2.75 / (2 * Math.tan((39 * Math.PI) / 360) * aspect)
+    camera.position.set(0, -0.35, Math.max(8 / 1.5, horizontalFit))
+    camera.lookAt(0, -0.35, 0)
+    camera.updateProjectionMatrix()
+  }, [camera, width, height])
+  return null
+}
+
 function Hand({
   gesture,
   playing,
@@ -264,7 +280,7 @@ export default function HandScene({ gesture, playing = false }: HandSceneProps) 
           <Canvas
             aria-label={`3D hand showing ${label.toLowerCase()}`}
             role="img"
-            camera={{ position: [0, 0.25, 8], fov: 39, near: 0.1, far: 30 }}
+            camera={{ position: [0, -0.35, 8 / 1.5], fov: 39, near: 0.1, far: 30 }}
             dpr={[1, 1.5]}
             gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
             style={{ background: 'transparent' }}
@@ -272,6 +288,7 @@ export default function HandScene({ gesture, playing = false }: HandSceneProps) 
             onCreated={({ gl }) => gl.setClearColor('#071526', 0)}
           >
             <ambientLight intensity={0.85} />
+            <HandCamera />
             <hemisphereLight args={['#bee8ff', '#10243b', 1.5]} />
             <directionalLight position={[-3, 5, 5]} intensity={2.5} color="#d0ecff" />
             <directionalLight position={[4, 1, -3]} intensity={3} color="#369cd9" />

@@ -11,6 +11,7 @@ from .acquisition.discovery import scan_sensors
 def main():
     parser = argparse.ArgumentParser(description="MyoControl private stdio runtime")
     parser.add_argument("--data-dir", required=True)
+    parser.add_argument("--pretrained-dir")
     args = parser.parse_args()
     output = sys.stdout
     lock = threading.Lock()
@@ -25,7 +26,8 @@ def main():
         write({"event": event, "data": data})
 
     with redirect_stdout(sys.stderr):
-        engine = Engine(args.data_dir, emit)
+        engine = Engine(args.data_dir, emit, pretrained_dir=args.pretrained_dir)
+
         def discover_sensors():
             engine.require_idle()
             return scan_sensors()
@@ -34,6 +36,12 @@ def main():
             "scan_sensors": discover_sensors,
             "status": engine.status,
             "start_capture": engine.start_capture,
+            "start_live_recognition": engine.start_live_recognition,
+            "start_live_recording": engine.start_live_recording,
+            "stop_live_recording": engine.stop_live_recording,
+            "list_recording_drafts": engine.list_recording_drafts,
+            "save_recording_draft": engine.save_recording_draft,
+            "discard_recording_draft": engine.discard_recording_draft,
             "start_replay": engine.start_replay,
             "stop": engine.stop,
             "pause": engine.pause,
@@ -42,8 +50,31 @@ def main():
             "import_recording": engine.import_recording,
             "export_recording": engine.store.export,
             "load_model": engine.load_model,
+            "list_pretrained_models": engine.list_pretrained_models,
+            "use_pretrained_model": engine.use_pretrained_model,
             "clear_model": engine.clear_model,
             "train_personal_model": engine.train_personal_model,
+            "research_library": engine.research_library,
+            "research_page": engine.research_page,
+            "recording_page": engine.recording_page,
+            "evaluate_research_model": engine.evaluate_research_model,
+            "import_research_package": engine.import_research_package,
+            "export_research_package": engine.export_research_package,
+            "split_recording": engine.split_recording,
+            "prepare_demo": engine.prepare_demo,
+            "create_research_dataset": engine.create_research_dataset,
+            "run_research": engine.run_research,
+            "use_research_model": engine.use_research_model,
+            "research_detail": engine.research_detail,
+            "recording_detail": engine.recording_detail,
+            "session_detail": engine.session_detail,
+            "export_research_bundle": engine.export_research_bundle,
+            "queue_research_upload": engine.queue_research_upload,
+            "start_guided_calibration": engine.start_guided_calibration,
+            "guided_calibration_status": engine.guided_calibration_status,
+            "review_guided_repetition": engine.review_guided_repetition,
+            "list_cloud_recordings": engine.list_cloud_recordings,
+            "download_cloud_recording": engine.download_cloud_recording,
             "cloud_login": engine.cloud_login,
             "cloud_logout": engine.cloud_logout,
             "cloud_restore": lambda credentials: engine.sync.configure(credentials),

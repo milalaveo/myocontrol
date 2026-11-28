@@ -1,14 +1,20 @@
 from collections import deque
 import hashlib
 import json
+import re
 from pathlib import Path
 import time
 
 import numpy as np
 
 from ..processing.features import (
-    FEATURES, CENTERED_PREPROCESSING, NORMALIZED_PREPROCESSING, NORMALIZATION_FLOOR, extract_features,
+    FEATURES,
+    CENTERED_PREPROCESSING,
+    NORMALIZED_PREPROCESSING,
+    NORMALIZATION_FLOOR,
+    extract_features,
 )
+from ..research.methods import decision_scores, validate_method_artifact
 
 
 class Classifier:
@@ -28,19 +34,34 @@ class Classifier:
         if len(payload) > 8 * 1024 * 1024:
             raise ValueError("Model JSON must be smaller than 8 MiB")
         body = json.loads(payload)
+        if not isinstance(body, dict) or not isinstance(
+            body.get("feature_config"), dict
+        ):
+            raise ValueError(
+                "Model JSON must contain an object and a feature configuration"
+            )
+        self.body = body
         config = body.get("feature_config", {})
         channels = config.get("channels")
         if type(channels) is not int or channels not in {2, 4}:
-            raise ValueError("LDA models must declare 2 or 4 measured channels")
+            raise ValueError("Models must declare 2 or 4 measured channels")
         preprocessing = config.get("preprocessing", "none")
         normalized = preprocessing == NORMALIZED_PREPROCESSING
-        if preprocessing not in {"none", CENTERED_PREPROCESSING, NORMALIZED_PREPROCESSING}:
+        if preprocessing not in {
+            "none",
+            CENTERED_PREPROCESSING,
+            NORMALIZED_PREPROCESSING,
+        }:
             raise ValueError("Unsupported model preprocessing")
         expected = {
             "version": (
-                "time-domain-2ch-dc-common-rms-v1" if normalized
-                else f"time-domain-{channels}ch-dc-v1" if preprocessing == CENTERED_PREPROCESSING
-                else f"time-domain-{channels}ch-v1"
+                "time-domain-2ch-dc-common-rms-v1"
+                if normalized
+                else (
+                    f"time-domain-{channels}ch-dc-v1"
+                    if preprocessing == CENTERED_PREPROCESSING
+                    else f"time-domain-{channels}ch-v1"
+                )
             ),
             "channels": channels,
             "order": "channel-major",
@@ -60,7 +81,8 @@ class Classifier:
         ):
             raise ValueError("Invalid experimental normalized model contract")
         self.experimental = body.get("experimental") is True
-        if body.get("family") != "lda" or any(
+        self.family = body.get("family")
+        if self.family not in {"lda", "svm", "mlp"} or any(
             config.get(key) != value for key, value in expected.items()
         ):
             raise ValueError(
@@ -70,26 +92,27 @@ class Classifier:
         if mapping is not None and (
             not isinstance(mapping, list)
             or len(mapping) != channels
-            or any(type(channel) is not int or channel not in range(6) for channel in mapping)
+            or any(
+                type(channel) is not int
+                or channel
+                not in range(6 if config.get("units") == "ADC counts" else 12)
+                for channel in mapping
+            )
             or len(set(mapping)) != channels
         ):
-            raise ValueError("Model channel mapping must declare unique BITalino inputs")
-        self.classes = body.get("classes", [])
-        self.coefficients = np.asarray(body.get("coefficients"), dtype=float)
-        self.intercepts = np.asarray(body.get("intercepts"), dtype=float)
-        rows = 1 if len(self.classes) == 2 else len(self.classes)
-        if (
-            len(self.classes) < 2
-            or "rest" not in self.classes
-            or len(set(self.classes)) != len(self.classes)
-            or self.coefficients.shape != (rows, channels * len(FEATURES))
-            or self.intercepts.shape != (rows,)
-            or not np.isfinite(self.coefficients).all()
-            or not np.isfinite(self.intercepts).all()
-        ):
             raise ValueError(
-                f"Incompatible classifier parameters; expected {channels * len(FEATURES)} features"
+                "Model channel mapping must declare unique supported source inputs"
             )
+        self.classes = body.get("classes", [])
+        if not isinstance(self.classes, list) or any(
+            not isinstance(code, str)
+            or re.fullmatch(r"[A-Za-z0-9_-]{1,100}", code) is None
+            for code in self.classes
+        ):
+            raise ValueError("Model classes must be unique nonempty gesture codes")
+        self.parameters = validate_method_artifact(body, channels)
+        self.coefficients = self.parameters.get("coefficients")
+        self.intercepts = self.parameters.get("intercepts")
         self.training = body.get("training", {})
         if not isinstance(self.training, dict):
             self.training = {}
@@ -122,12 +145,23 @@ class Classifier:
         ):
             raise ValueError("Recording channel mapping/order does not match the model")
         normalized = self.config.get("preprocessing") == NORMALIZED_PREPROCESSING
+        if (
+            not normalized
+            and self.config.get("units") is not None
+            and self.config["units"] != metadata["units"]
+        ):
+            raise ValueError(
+                "Recording units do not match the model's declared input units"
+            )
         if normalized and metadata["units"] not in self.config["input_units"]:
-            raise ValueError("Input units are not supported by the experimental normalized model")
+            raise ValueError(
+                "Input units are not supported by the experimental normalized model"
+            )
         if metadata["source_kind"] == "device" and (
             self.config.get("channel_map") != metadata["channel_map"]
             or (
-                metadata["units"] != "ADC counts" if normalized
+                metadata["units"] != "ADC counts"
+                if normalized
                 else self.config.get("units") != metadata["units"]
             )
         ):
@@ -145,14 +179,13 @@ class Classifier:
         while len(self.buffer) >= self.size:
             window = [self.buffer[i] for i in range(self.size)]
             started = time.perf_counter_ns()
-            scores = self.coefficients @ extract_features(
+            features = extract_features(
                 window,
                 channels=self.config["channels"],
                 preprocessing=self.config.get("preprocessing", "none"),
-            ) + self.intercepts
-            index = (
-                int(scores[0] > 0) if len(self.classes) == 2 else int(np.argmax(scores))
             )
+            scores = decision_scores(self.body, features, validated=self.parameters)[0]
+            index = int(np.argmax(scores))
             gesture = self.classes[index]
             predictions.append(
                 {
@@ -169,6 +202,7 @@ class Classifier:
 
     def summary(self):
         return {
+            "family": self.family,
             "name": self.name,
             "sha256": self.sha256,
             "classes": self.classes,
@@ -179,6 +213,7 @@ class Classifier:
             "sample_rate_hz": self.config["sample_rate_hz"],
             "calibration": (
                 self.training.get("assessment")
-                if self.training.get("kind") == "personal-calibration-v1" else None
+                if self.training.get("kind") == "personal-calibration-v1"
+                else None
             ),
         }

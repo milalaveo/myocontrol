@@ -10,12 +10,21 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .db import get_session
-from .schemas import RegistryRun, PublishedModel, EvaluationDetail, RunPage, ModelPage, ResultPage
+from .schemas import (
+    RegistryRun,
+    PublishedModel,
+    EvaluationDetail,
+    RunPage,
+    ModelPage,
+    ResultPage,
+)
 
 router = APIRouter(prefix="/v1/registry", tags=["cloud registry"])
 
 
-gateway_key = APIKeyHeader(name="X-Cloud-Key", scheme_name="GatewayKey", auto_error=False)
+gateway_key = APIKeyHeader(
+    name="X-Cloud-Key", scheme_name="GatewayKey", auto_error=False
+)
 
 
 def operator(
@@ -36,14 +45,26 @@ def operator(
 # Explicit projections exclude lease hashes, raw storage paths and credentials.
 RUNS = """SELECT id,kind,family,condition,execution_location,manifest_id,manifest_sha256,
     target_participant_id,calibration_subset_id,parent_model_id,evaluated_model_id,feature_contract,
-    parameters,seed,software_version,status,created_at,started_at,heartbeat_at,lease_expires_at,completed_at,error
+    parameters,seed,software_version,status,created_at,started_at,heartbeat_at,lease_expires_at,completed_at,error,
+    parameters->>'name' name, parameters->>'source_kind' source_kind,input_snapshot->>'name' dataset_name,
+    input_snapshot->>'target_participant_key' target_participant_key,(parameters->>'budget')::integer budget
     FROM ml_experiments.experiment_runs WHERE operator_id=:operator"""
-MODELS = "SELECT * FROM ml_experiments.published_models WHERE operator_id=:operator"
-RESULTS = """SELECT e.* FROM ml_experiments.reviewer_results e JOIN ml_experiments.experiment_runs r ON r.id=e.run_id
+MODELS = """SELECT p.*,r.parameters->>'source_kind' source_kind,r.input_snapshot->>'name' dataset_name,
+    d.document->'artifact'->'classes' classes FROM ml_experiments.published_models p
+    JOIN ml_experiments.experiment_runs r ON r.id=p.run_id
+    LEFT JOIN ml_experiments.research_documents d ON d.remote_id=p.id AND d.object_kind='model'
+    WHERE p.operator_id=:operator"""
+RESULTS = """SELECT e.*,r.parameters->>'name' name,m.name model_name,
+    r.parameters->>'source_kind' source_kind,r.input_snapshot->>'name' dataset_name,
+    r.input_snapshot->>'target_participant_key' target_participant_key,
+    (r.parameters->>'budget')::integer budget,d.document->'metrics' metrics
+    FROM ml_experiments.reviewer_results e JOIN ml_experiments.experiment_runs r ON r.id=e.run_id
+    JOIN ml_experiments.model_versions m ON m.id=e.model_id
+    LEFT JOIN ml_experiments.research_documents d ON d.remote_id=e.id AND d.object_kind='result'
     WHERE r.operator_id=:operator"""
 QUERIES = {
     "runs": (RUNS, "created_at DESC,id DESC", "id"),
-    "models": (MODELS, "published_at DESC,id DESC", "id"),
+    "models": (MODELS, "p.published_at DESC,p.id DESC", "p.id"),
     "results": (RESULTS, "e.id DESC", "e.id"),
 }
 
@@ -72,7 +93,8 @@ def listing(
 
 
 @router.get(
-    "/{collection}/{item_id}", response_model=RegistryRun | PublishedModel | EvaluationDetail
+    "/{collection}/{item_id}",
+    response_model=RegistryRun | PublishedModel | EvaluationDetail,
 )
 def detail(
     collection: str,
@@ -84,7 +106,9 @@ def detail(
         raise HTTPException(404, "Collection not found")
     sql, _, key = QUERIES[collection]
     row = (
-        session.execute(text(f"{sql} AND {key}=:id"), {"operator": actor, "id": item_id})
+        session.execute(
+            text(f"{sql} AND {key}=:id"), {"operator": actor, "id": item_id}
+        )
         .mappings()
         .one_or_none()
     )

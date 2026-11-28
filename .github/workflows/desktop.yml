@@ -64,6 +64,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - run: npm run format:check
       - run: npm run test:updates
+      - run: npm run test:library
       - run: npm run build
       - run: npm run test:e2e
       - run: npm run build:runtime

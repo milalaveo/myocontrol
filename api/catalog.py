@@ -337,3 +337,129 @@ for method, suffix, summary in (
     )
 
 CATALOG = {"data": DATA, "ml": ML, "recognition": RECOGNITION, "gateway": GATEWAY}
+
+for method, suffix, summary in (
+    ("POST", "", "Publish completed local research"),
+    ("GET", "/{publication_id}", "Read an immutable publication receipt"),
+):
+    errors = {
+        401: "Trusted gateway context required",
+        404: "Research publication not found",
+        409: "Research identity conflicts with an existing immutable publication",
+        413: "Research publication exceeds the size limit",
+        422: "Research publication violates integrity constraints",
+    }
+    description = "Publishes only precomputed JSON LDA models and evaluation reports. No fitting or signal scoring runs in the cloud. Dataset membership, package digests, complete confusion counts and registry lifecycle are validated. Publication and all outputs commit atomically. Retries return the original receipt. Remote IDs are namespaced by operator; local IDs remain in provenance."
+    ML[method + " /v1/research-publications" + suffix] = (summary, description, errors)
+    GATEWAY[method + " /cloud/v1/research-publications" + suffix] = (
+        summary,
+        "Operator-authenticated research synchronization. Publication requires a desktop or training-worker client and a non-reviewer account. "
+        + description,
+        {
+            **errors,
+            403: "A desktop or training-worker client is required",
+            502: "Research service unavailable",
+            504: "Research service timed out",
+        },
+    )
+
+for service, path in (
+    (ML, "/v1/registry/models/{model_id}/artifact"),
+    (GATEWAY, "/cloud/v1/models/{model_id}/artifact"),
+):
+    service["GET " + path] = (
+        "Download an owned model package",
+        "Returns canonical JSON model bytes after verifying their SHA-256 digest. Packages contain no executable pickle/joblib payloads. ETag identifies the exact content; ownership is selected from authenticated identity, never request-supplied operator IDs.",
+        {
+            401: "Authenticated context required",
+            404: "Model package not found",
+            503: "Model package integrity check failed",
+        },
+    )
+
+for service, path in (
+    (ML, "/v1/registry/models/{model_id}/package"),
+    (GATEWAY, "/cloud/v1/models/{model_id}/package"),
+):
+    service["GET " + path] = (
+        "Download a portable source training package",
+        "Returns canonical Python JSON attachment bytes containing the original model/artifact, successful source-training run and frozen dataset. Model and dataset hashes are verified before download. Preserve these bytes without JavaScript JSON parse/stringify: number re-encoding can invalidate signed model and feature-pool hashes. Only owned source-only models with known source_train provenance qualify; imported, target-only and personalised models return 409.",
+        {
+            401: "Authenticated context required",
+            404: "Source model package not found",
+            409: "Model lacks source-only training provenance",
+            503: "Source package integrity check failed",
+        },
+    )
+
+for internal, public, summary in (
+    (
+        "/v1/registry/models/{model_id}/report",
+        "/cloud/v1/models/{model_id}/report",
+        "Read a saved model research report",
+    ),
+    (
+        "/v1/research-documents/datasets/{dataset_id}",
+        "/cloud/v1/datasets/{dataset_id}",
+        "Read a frozen dataset snapshot",
+    ),
+):
+    detail = (
+        summary,
+        "Owner-scoped immutable provenance. Contains only the saved client report, pseudonymous membership and precomputed metrics; no database paths, credentials or raw signal samples. IDs in the original snapshot retain their local identities for checksum verification.",
+        {401: "Authenticated context required", 404: "Research document not found"},
+    )
+    ML["GET " + internal] = detail
+    GATEWAY["GET " + public] = detail
+
+for suffix, summary in (
+    ("", "List original recordings"),
+    ("/{identifier}", "Read a recording and its labels"),
+    ("/{identifier}/preview", "Read a bounded display projection"),
+    ("/{identifier}/signal", "Read an original signal range"),
+):
+    description = "Owner-scoped library grouped by original signal identity, hiding transport chunks. Completeness distinguishes complete, partial and unknown legacy uploads. Signal ranges require a complete recording and retain original samples; previews are explicitly decimated and must not be used for training. Labels use original half-open sample coordinates."
+    errors = {
+        401: "Authenticated context required",
+        404: "Recording not found",
+        409: "Recording upload is incomplete",
+        503: "Signal artifact missing or invalid",
+    }
+    DATA["GET /v1/client-recordings/library" + suffix] = (summary, description, errors)
+    GATEWAY["GET /cloud/v1/recordings/library" + suffix] = (
+        summary,
+        description,
+        {
+            **errors,
+            502: "Recording service unavailable",
+            504: "Recording service timed out",
+        },
+    )
+
+for suffix, method, summary in (
+    ("", "POST", "Submit source training to a workstation"),
+    ("", "GET", "List owned workstation jobs"),
+    ("/claim", "POST", "Claim one queued source job"),
+    ("/{job_id}", "GET", "Read a workstation job"),
+    ("/{job_id}/heartbeat", "POST", "Renew the current workstation lease"),
+    (
+        "/{job_id}/complete",
+        "POST",
+        "Publish source training and complete its job atomically",
+    ),
+    ("/{job_id}/fail", "POST", "Record an immutable workstation failure"),
+):
+    detail = (
+        summary,
+        "Owner-scoped coordination only; the cloud never fits a model. Submission keys are idempotent. Exclusive worker claims have renewable 60-second leases; expired leases become interrupted and require a new retry job. Worker mutations require a training_worker session and the exact lease token. Completion validates a bounded safe JSON research publication and commits its artifacts/receipt with the terminal job. Heartbeats may report actual downloading, fitting or publishing phase.",
+        {
+            401: "Authenticated context required",
+            403: "Required client scope missing",
+            404: "Job not found",
+            409: "Immutable input, lease or terminal report conflict",
+            413: "Publication too large",
+            422: "Invalid job inputs or research report",
+        },
+    )
+    ML[method + " /v1/research-jobs" + suffix] = detail
+    GATEWAY[method + " /cloud/v1/research-jobs" + suffix] = detail

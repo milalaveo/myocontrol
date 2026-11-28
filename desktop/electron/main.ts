@@ -119,6 +119,12 @@ const commands = new Set([
   'status',
   'recordings',
   'start_capture',
+  'start_live_recognition',
+  'start_live_recording',
+  'stop_live_recording',
+  'list_recording_drafts',
+  'save_recording_draft',
+  'discard_recording_draft',
   'start_replay',
   'stop',
   'pause',
@@ -129,6 +135,26 @@ const commands = new Set([
   'queue_upload',
   'retry_sync',
   'scan_sensors',
+  'research_library',
+  'recording_page',
+  'research_page',
+  'evaluate_research_model',
+  'split_recording',
+  'prepare_demo',
+  'run_research',
+  'research_detail',
+  'use_research_model',
+  'list_pretrained_models',
+  'use_pretrained_model',
+  'recording_detail',
+  'session_detail',
+  'queue_research_upload',
+  'create_research_dataset',
+  'start_guided_calibration',
+  'guided_calibration_status',
+  'review_guided_repetition',
+  'list_cloud_recordings',
+  'download_cloud_recording',
 ])
 
 ipcMain.handle('runtime:request', async (event, method: unknown, params: unknown) => {
@@ -168,9 +194,31 @@ ipcMain.handle('desktop:model', async (event) => {
   trusted(event)
   const result = await dialog.showOpenDialog(window!, {
     properties: ['openFile'],
-    filters: [{ name: 'LDA model JSON', extensions: ['json'] }],
+    filters: [{ name: 'Validated model JSON', extensions: ['json'] }],
   })
   return result.canceled ? null : callRuntime('load_model', { path: result.filePaths[0] })
+})
+ipcMain.handle('desktop:research-import', async (event) => {
+  trusted(event)
+  const result = await dialog.showOpenDialog(window!, {
+    properties: ['openFile'],
+    filters: [{ name: 'Research model package', extensions: ['json'] }],
+  })
+  return result.canceled
+    ? null
+    : callRuntime('import_research_package', { path: result.filePaths[0] })
+})
+ipcMain.handle('desktop:research-export', async (event, modelId: unknown) => {
+  trusted(event)
+  if (typeof modelId !== 'string' || !/^[0-9a-f-]{36}$/.test(modelId))
+    throw new Error('Invalid model identifier')
+  const result = await dialog.showSaveDialog(window!, {
+    defaultPath: `myocontrol-model-${modelId}.json`,
+    filters: [{ name: 'Research model package', extensions: ['json'] }],
+  })
+  return result.canceled
+    ? null
+    : callRuntime('export_research_package', { model_id: modelId, path: result.filePath })
 })
 ipcMain.handle('desktop:export', async (event, identifier: unknown) => {
   trusted(event)

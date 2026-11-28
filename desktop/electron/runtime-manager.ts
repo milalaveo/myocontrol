@@ -34,6 +34,12 @@ export class RuntimeManager extends EventEmitter {
         )
     const args = app.isPackaged ? [] : ['-u', '-m', 'myocontrol_runtime']
     args.push('--data-dir', path.join(app.getPath('userData'), 'local'))
+    args.push(
+      '--pretrained-dir',
+      app.isPackaged
+        ? path.join(process.resourcesPath, 'pretrained')
+        : path.join(root, 'desktop', 'build', 'pretrained'),
+    )
     const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1' }
     delete env.PYTHONPATH
     this.child = spawn(executable, args, {

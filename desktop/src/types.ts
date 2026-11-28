@@ -20,6 +20,7 @@ export type Metadata = {
 }
 export type Recording = {
   id: string
+  display_name?: string | null
   metadata: Metadata
   participant_key: string
   purpose: string
@@ -27,7 +28,10 @@ export type Recording = {
   created_at: string
   status: string
   sample_count: number
+  sha256?: string
   operator_id: string | null
+  session_id?: string | null
+  dataset_role?: string | null
 }
 export type SyncEntry = {
   id: string
@@ -36,11 +40,29 @@ export type SyncEntry = {
   attempts: number
   error: string | null
 }
-export type SyncStatus = { connected: boolean; operator_id: string | null; entries: SyncEntry[] }
+export type ResearchSyncEntry = {
+  id: string
+  run_id: string
+  operator_id: string
+  state: string
+  attempts: number
+  next_attempt: number
+  error: string | null
+  receipt?: unknown
+}
+export type SyncStatus = {
+  connected: boolean
+  operator_id: string | null
+  entries: SyncEntry[]
+  research_entries?: ResearchSyncEntry[]
+}
 export type Status = {
   state: string
   mode: string | null
   recording_id: string | null
+  recording_draft_id?: string | null
+  recording_active?: boolean
+  guided_session?: { status: string } | null
   sample_count: number
   command: string
   message: string
@@ -56,7 +78,7 @@ export type Status = {
   cloud: SyncStatus
 }
 export type Signal = {
-  recording_id: string
+  recording_id: string | null
   start_sample: number
   sample_stride: number
   sample_rate_hz: number
@@ -92,6 +114,8 @@ declare global {
       importRecording(participantKey: string): Promise<Recording | null>
       importDemo(): Promise<Recording>
       importModel(): Promise<unknown>
+      importResearchPackage(): Promise<unknown>
+      exportResearchPackage(modelId: string): Promise<unknown>
       exportRecording(identifier: string): Promise<unknown>
       restart(): Promise<Status>
       identity(): Promise<Identity>

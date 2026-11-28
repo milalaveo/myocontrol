@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import hashlib
 import threading
 import time
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from .client import CloudClient, CloudError
 from ..signals import canonical
@@ -11,6 +11,7 @@ from ..signals import canonical
 class SyncWorker:
     def __init__(self, store, emit):
         self.store = store
+        self.research = None
         self.emit = emit
         self.credentials = None
         self.lock = threading.Lock()
@@ -26,6 +27,8 @@ class SyncWorker:
             self.credentials = credentials
         if credentials:
             self.store.retry(credentials["operator_id"])
+            if self.research:
+                self.research.registry.retry_publications(credentials["operator_id"])
         self.wake.set()
 
     def status(self):
@@ -36,6 +39,11 @@ class SyncWorker:
             "operator_id": credentials["operator_id"] if credentials else None,
             "entries": self.store.outbox(
                 credentials["operator_id"] if credentials else None
+            ),
+            "research_entries": (
+                self.research.registry.publication_entries(credentials["operator_id"])
+                if self.research and credentials
+                else []
             ),
         }
 
@@ -58,7 +66,7 @@ class SyncWorker:
             return False
         entry = self.store.pending(credentials["operator_id"], time.time())
         if not entry:
-            return False
+            return self.once_research(credentials)
         attempts = entry["attempts"] + 1
         self.store.update_outbox(entry["id"], "sending", attempts)
         try:
@@ -104,6 +112,90 @@ class SyncWorker:
                 "rejected",
                 attempts,
                 error="Local upload validation failed; export and inspect this recording",
+            )
+        self.emit("sync", self.status())
+        return True
+
+    def once_research(self, credentials):
+        """Publish completed reports verbatim; never refit models or recalculate scores."""
+        if not self.research:
+            return False
+        registry = self.research.registry
+        entry = registry.pending_publication(credentials["operator_id"], time.time())
+        if not entry:
+            return False
+        attempts = entry["attempts"] + 1
+        registry.update_publication(entry["id"], "sending", attempts)
+        try:
+            body = self.research.export_bundle(entry["run_id"])
+            receipt = CloudClient(credentials["base"], credentials["token"]).call(
+                "POST", "/cloud/v1/research-publications", body
+            )
+            digest = hashlib.sha256(canonical(body).encode()).hexdigest()
+            if (
+                not isinstance(receipt, dict)
+                or receipt.get("publication_id") != body["publication_id"]
+                or receipt.get("payload_sha256") != digest
+            ):
+                raise CloudError(
+                    "Server did not acknowledge this exact research report", 502
+                )
+            try:
+                datetime.fromisoformat(receipt["received_at"].replace("Z", "+00:00"))
+                for key, collection in (
+                    ("run_ids", "runs"),
+                    ("model_ids", "models"),
+                    ("result_ids", "results"),
+                ):
+                    expected = {
+                        str(uuid5(UUID(credentials["operator_id"]), item["id"]))
+                        for item in body[collection]
+                    }
+                    if (
+                        not isinstance(receipt[key], list)
+                        or len(receipt[key]) != len(expected)
+                        or set(receipt[key]) != expected
+                    ):
+                        raise ValueError("Invalid receipt list")
+                    for identifier in receipt[key]:
+                        UUID(identifier)
+            except (KeyError, TypeError, ValueError):
+                raise CloudError(
+                    "Server returned an invalid research receipt", 502
+                ) from None
+            registry.update_publication(
+                entry["id"], "synced", attempts, receipt=receipt
+            )
+        except CloudError as error:
+            state = (
+                "auth_required"
+                if error.status in {401, 403}
+                else (
+                    "conflict"
+                    if error.status == 409
+                    else (
+                        "rejected"
+                        if 400 <= error.status < 500 and error.status != 429
+                        else "pending"
+                    )
+                )
+            )
+            registry.update_publication(
+                entry["id"],
+                state,
+                attempts,
+                time.time() + (error.retry_after or min(300, 2 ** min(attempts, 8))),
+                str(error),
+            )
+            if state == "auth_required":
+                self.emit("cloud", {"state": state, "message": str(error)})
+                self.configure(None)
+        except Exception:
+            registry.update_publication(
+                entry["id"],
+                "rejected",
+                attempts,
+                error="Local research validation failed; inspect the saved experiment report",
             )
         self.emit("sync", self.status())
         return True

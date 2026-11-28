@@ -48,3 +48,6 @@ desktop/release/
 desktop/test-results/
 desktop/playwright-report/
 local-runtime/*.egg-info/
+
+# Optional pretrained packaging assets contain local weights, never tracked.
+desktop/build/pretrained/

@@ -33,6 +33,13 @@ test('labelled demo runs without a device, preserves evaluated models and opens 
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'No experiments yet' })).toBeVisible()
     await page.getByRole('button', { name: 'Prepare demo dataset', exact: true }).click()
+    // Cold CI disks can still be writing the 39 demo recordings after the click returns.
+    // Wait for this operation (including the parent recording-library refresh), then
+    // retain the normal assertions for errors and the actual experiment controls.
+    await expect(
+      page.getByRole('button', { name: 'Prepare demo dataset', exact: true }),
+    ).toBeEnabled({ timeout: 30000 })
+    await expect(page.locator('.cds--inline-notification--error')).toHaveCount(0)
     await expect(page.getByLabel('Saved dataset', { exact: true })).toBeVisible()
     await page.getByLabel('Experiment name (optional)').fill('Offline target-only pilot')
     await page.getByLabel('Calibration repetitions per gesture', { exact: true }).selectOption('1')

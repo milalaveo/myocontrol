@@ -56,6 +56,7 @@ export default function ResearchWorkspace({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(!!initialDatasetId)
+  const [preparingDemo, setPreparingDemo] = useState(false)
   const [buildingDataset, setBuildingDataset] = useState(false)
   const [datasetId, setDatasetId] = useState(initialDatasetId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -141,10 +142,15 @@ export default function ResearchWorkspace({
 
   const prepareDemo = () =>
     onAction(async () => {
-      await window.myocontrol.request('prepare_demo')
-      const next = await refresh()
-      setDatasetId(next.datasets[0]?.id ?? '')
-      setCreating(true)
+      setPreparingDemo(true)
+      try {
+        await window.myocontrol.request('prepare_demo')
+        const next = await refresh()
+        setDatasetId(next.datasets[0]?.id ?? '')
+        setCreating(true)
+      } finally {
+        setPreparingDemo(false)
+      }
     })
   const models = new Map(library.models.map((model) => [model.id, model]))
   const datasets = new Map(library.datasets.map((item) => [item.id, item]))
@@ -229,7 +235,7 @@ export default function ResearchWorkspace({
             <Button
               size="sm"
               kind="tertiary"
-              disabled={disabled || loading}
+              disabled={disabled || loading || preparingDemo}
               onClick={() => void prepareDemo()}
             >
               Prepare demo dataset
@@ -260,6 +266,7 @@ export default function ResearchWorkspace({
         </Button>
       </div>
       {loading && <InlineLoading description="Loading saved research…" />}
+      {preparingDemo && <InlineLoading description="Preparing labelled demo recordings…" />}
       {page === 'Experiments' && buildingDataset && (
         <DatasetBuilder
           recordings={recordings}

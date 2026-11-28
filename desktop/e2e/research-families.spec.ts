@@ -28,6 +28,12 @@ test('all families run in a bounded batch and a saved model is evaluated without
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
     await page.getByRole('button', { name: 'Prepare demo dataset', exact: true }).click()
+    // Preparation persists real signals; completion is the button becoming usable
+    // after its own and the parent library refresh, not the end of the click event.
+    await expect(
+      page.getByRole('button', { name: 'Prepare demo dataset', exact: true }),
+    ).toBeEnabled({ timeout: 30000 })
+    await expect(page.locator('.cds--inline-notification--error')).toHaveCount(0)
     await expect(page.getByLabel('Model family', { exact: true })).toBeVisible()
     await page.getByLabel('Experiment name (optional)').fill('Family batch')
     await page.locator('label[for="research-batch"]').click()

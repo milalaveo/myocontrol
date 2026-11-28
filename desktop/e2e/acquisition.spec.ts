@@ -184,15 +184,28 @@ test('personalisation identifies source and target and saves a distinct evaluate
     await page.getByRole('button', { name: 'Use personalised model', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Acquisition', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Start recognition', exact: true })).toBeVisible()
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true)
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+      .toBeLessThanOrEqual(0)
     if (process.env.MYOCONTROL_E2E_SCREENSHOTS === '1')
       await page.screenshot({ path: 'test-results/live-recognition.png', fullPage: true })
+    await page.setViewportSize({ width: 1800, height: 900 })
+    const waveform = page.getByRole('img', { name: '2-channel signal waveform', exact: true })
+    await expect
+      .poll(() =>
+        waveform.evaluate((element) =>
+          Math.abs(
+            element.clientWidth - (element.querySelector<HTMLElement>('.uplot')?.clientWidth ?? 0),
+          ),
+        ),
+      )
+      .toBeLessThanOrEqual(1)
+    // uPlot consumes ResizeObserver delivery after the viewport has changed.
+    // Assert the settled layout rather than the previous frame's canvas size.
     await page.setViewportSize({ width: 900, height: 800 })
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true)
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+      .toBeLessThanOrEqual(0)
     if (process.env.MYOCONTROL_E2E_SCREENSHOTS === '1')
       await page.screenshot({ path: 'test-results/live-recognition-narrow.png', fullPage: true })
     await page.setViewportSize({ width: 1366, height: 900 })

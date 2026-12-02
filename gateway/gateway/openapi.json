@@ -6734,6 +6734,31 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "description": "Filter experiments by status before pagination; runs only.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed",
+                    "interrupted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter experiments by status before pagination; runs only.",
+              "title": "Status"
+            }
           }
         ],
         "responses": {
@@ -13864,6 +13889,31 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "description": "Filter experiments by status before pagination; runs only.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed",
+                    "interrupted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter experiments by status before pagination; runs only.",
+              "title": "Status"
+            }
           }
         ],
         "responses": {
@@ -14470,6 +14520,31 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Filter experiments by status before pagination; runs only.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed",
+                    "interrupted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter experiments by status before pagination; runs only.",
+              "title": "Status"
             }
           }
         ],

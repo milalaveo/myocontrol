@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Breadcrumb,
@@ -17,6 +17,7 @@ import type { Collection } from '../types/cloud'
 import ErrorNotice from '../components/ErrorNotice'
 import RegistryDetails from '../components/RegistryDetails'
 import RegistryTable from '../components/RegistryTable'
+import RegistryFilters from '../components/RegistryFilters'
 
 export default function RegistryPage({ collection }: { collection: Collection }) {
   const config = collections[collection]
@@ -28,9 +29,21 @@ export default function RegistryPage({ collection }: { collection: Collection })
       ? requestedPage
       : 1
   const offset = (pageNumber - 1) * PAGE_SIZE
+  const filters = useMemo(
+    () =>
+      Object.fromEntries(
+        config.filters.flatMap((filter) => {
+          const value = search.get(filter.key)
+          return filter.options.some((option) => option.value === value)
+            ? [[filter.key, value!]]
+            : []
+        }),
+      ),
+    [config, search],
+  )
   const [refresh, setRefresh] = useState(0)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const state = useRegistry(collection, offset, id, refresh)
+  const state = useRegistry(collection, offset, id, refresh, filters)
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -65,6 +78,25 @@ export default function RegistryPage({ collection }: { collection: Collection })
         </Button>
       </div>
       {state.status === 'error' && <ErrorNotice message={state.message} />}
+      {!id && (
+        <RegistryFilters
+          filters={config.filters}
+          values={filters}
+          onChange={(key, value) => {
+            const next = new URLSearchParams(search)
+            if (value) next.set(key, value)
+            else next.delete(key)
+            next.delete('page')
+            setSearch(next)
+          }}
+          onClear={() => {
+            const next = new URLSearchParams(search)
+            config.filters.forEach((filter) => next.delete(filter.key))
+            next.delete('page')
+            setSearch(next)
+          }}
+        />
+      )}
       {collection === 'runs' && !id && (
         <p>
           <Link className="text-link" to="/experiments/jobs">
@@ -127,8 +159,16 @@ export default function RegistryPage({ collection }: { collection: Collection })
           ) : state.page.items.length === 0 ? (
             <Tile className="empty-state">
               <config.icon size={48} />
-              <h2>No {config.name.toLowerCase()} yet</h2>
-              <p>{config.empty}</p>
+              <h2>
+                {Object.keys(filters).length
+                  ? `No ${config.name.toLowerCase()} match these filters`
+                  : `No ${config.name.toLowerCase()} yet`}
+              </h2>
+              <p>
+                {Object.keys(filters).length
+                  ? 'Choose different filters or clear them to see all records.'
+                  : config.empty}
+              </p>
             </Tile>
           ) : (
             <RegistryTable
@@ -162,7 +202,12 @@ export default function RegistryPage({ collection }: { collection: Collection })
               isLastPage={state.page.next_offset == null}
               totalItems={offset + state.page.items.length}
               pageSizeInputDisabled
-              onChange={({ page }) => setSearch(page > 1 ? { page: String(page) } : {})}
+              onChange={({ page }) => {
+                const next = new URLSearchParams(search)
+                if (page > 1) next.set('page', String(page))
+                else next.delete('page')
+                setSearch(next)
+              }}
             />
           )}
         </section>

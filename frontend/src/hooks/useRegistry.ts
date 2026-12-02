@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { ApiError, errorMessage } from '../services/http'
 import { getRegistryDetail, listRegistry } from '../services/registry'
-import type { Collection, RegistryDetail, RegistryPage } from '../types/cloud'
+import type { Collection, RegistryDetail, RegistryFilterValues, RegistryPage } from '../types/cloud'
 
 type State =
   | { status: 'loading' }
@@ -14,6 +14,7 @@ export function useRegistry(
   offset: number,
   id: string | undefined,
   refresh: number,
+  filters: RegistryFilterValues,
 ) {
   const { session, expireSession } = useAuth()
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -31,7 +32,7 @@ export function useRegistry(
               detail: await getRegistryDetail(collection, id, controller.signal),
             }
           : {
-              page: await listRegistry(collection, offset, controller.signal),
+              page: await listRegistry(collection, offset, controller.signal, filters),
               detail: null,
             }
         if (!controller.signal.aborted) setState({ status: 'success', ...result })
@@ -44,7 +45,7 @@ export function useRegistry(
 
     void load()
     return () => controller.abort()
-  }, [collection, offset, id, refresh, session, expireSession])
+  }, [collection, offset, id, refresh, filters, session, expireSession])
 
   return state
 }

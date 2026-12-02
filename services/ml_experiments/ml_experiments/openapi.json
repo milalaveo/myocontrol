@@ -3722,6 +3722,31 @@
             }
           },
           {
+            "description": "Filter experiments by status before pagination; runs only.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed",
+                    "interrupted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter experiments by status before pagination; runs only.",
+              "title": "Status"
+            }
+          },
+          {
             "example": "00000000-0000-4000-8000-000000000011",
             "in": "header",
             "name": "x-operator-id",

@@ -2,6 +2,7 @@
 
 import hmac
 import os
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -74,16 +75,28 @@ def listing(
     collection: str,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    status: (
+        Literal["queued", "running", "succeeded", "failed", "interrupted"] | None
+    ) = Query(
+        default=None,
+        description="Filter experiments by status before pagination; runs only.",
+    ),
     actor: UUID = Depends(operator),
     session: Session = Depends(get_session),
 ):
     if collection not in QUERIES:
         raise HTTPException(404, "Collection not found")
+    if status is not None and collection != "runs":
+        raise HTTPException(422, "Status filtering is only available for experiments")
     sql, order, _ = QUERIES[collection]
+    parameters = {"operator": actor, "limit": limit + 1, "offset": offset}
+    if status is not None:
+        sql += " AND status=:status"
+        parameters["status"] = status
     rows = list(
         session.execute(
             text(f"{sql} ORDER BY {order} LIMIT :limit OFFSET :offset"),
-            {"operator": actor, "limit": limit + 1, "offset": offset},
+            parameters,
         ).mappings()
     )
     return {

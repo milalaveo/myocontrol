@@ -25,7 +25,7 @@ Login photo: courtesy of the researchers / MIT, [Muscle signals can pilot a robo
 
 - Recordings: owner-scoped original recordings assembled from uploaded parts, real channel mapping/sample rate/length, source labels, pagination and complete JSON export. Visualization shows bounded signal previews and actual labelled intervals. Upload completeness and original capture status are separate; stopped/unknown captures never become calibration recordings through export. Older deployments expose explicitly identified transport parts as a fallback.
 
-- Experiments: owner-filtered run history, execution location, status and reproducibility details.
+- Experiments: owner-filtered run history, execution location, status and reproducibility details. The **Experiment status** filter matches the entire owned registry on the server before pagination. Queued/running/succeeded/failed/interrupted are supported; **All statuses** or **Clear filters** restores the full list. Changing a filter resets the page; filtering survives refresh, detail/back navigation, shared URLs and retry after temporary failures. The shared `RegistryFilters` panel is configured through `config/collections.ts`, allowing other registries to declare supported filters without duplicating page/table UI.
 - Workstation jobs: queue source fitting for LDA/SVM/MLP from explicitly selected uploaded recordings, view actual worker phases, retry failed/interrupted work as a new job and open the published model. Lost submission responses retain the same idempotency key.
 - Models: published versions, family/condition, source/parent provenance and safe JSON package download.
 - Results: executor-computed accuracy, balanced accuracy, macro F1, per-class metrics, confusion counts and rest false activation (N/A remains N/A). Compare two to six saved results only when target participant and frozen dataset digest match. Model, run and dataset links preserve provenance.
@@ -48,7 +48,20 @@ Live recognition, acquisition, calibration/adaptation, hand control and replay b
 | Components, pages and API services                 | `src/components/`, `src/pages/`, `src/services/`; orchestration in hooks/context.                     |
 | Form validation, global error handling and loading | `LoginForm`, `services/http`, `ErrorBoundary`, `AuthContext` and `useRegistry`.                       |
 | Unit tests for at least three key components       | `LoginForm`, `RegistryTable`, `RegistryDetails` and `ErrorBoundary`; additional HTTP-client tests.    |
-| Browser scenarios                                  | Eight Playwright scenarios, each run on desktop, tablet and mobile.                                   |
+| Browser scenarios                                  | Nine Playwright scenarios, each run on desktop, tablet and mobile.                                    |
+
+## Review the status filter
+
+Open **Experiments** (`/experiments`) and use **Experiment status** above the table.
+Choose a status whose experiments occur beyond the first unfiltered page: matching
+records are retrieved across the whole registry. Pagination then traverses matching
+records only. Open a row and return, reload, or share `/experiments?status=failed`;
+the filter is retained. An empty match keeps the filters visible and offers reset.
+The gateway and ML service both accept the validated `status` query parameter;
+models/results reject this experiment-only filter. Owner isolation is unchanged.
+
+Registry and recording tables use the same vertical cell padding, secondary-text
+spacing, table-header inset and pagination boundary, including multiline rows.
 
 ## Verification
 
@@ -65,7 +78,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-There are 17 unit tests across components, browser session restoration and the HTTP client. Eight e2e scenarios run at 1440 px, 768 px and 390 px (24 executions):
+There are 20 unit tests across components, browser session restoration and the HTTP client. Nine e2e scenarios run at 1440 px, 768 px and 390 px (27 executions):
 
 1. Invalid/valid login, paginated experiments, details and browser Back, page-reload session restoration, model/results navigation, synced recordings and JSON download, N/A metrics and logout.
 2. Protected deep-link restoration, API-error retry, empty registry, expired session and reauthentication.
@@ -75,6 +88,7 @@ There are 17 unit tests across components, browser session restoration and the H
 6. Saved-result comparison and incompatible-target/dataset rejection.
 7. Workstation submission, lost-response idempotency, worker wait/failure/new retry and model links.
 8. Portable source-package export preserves original provenance identities.
+9. Server-wide experiment status filtering, filtered pagination, detail/back navigation, reload, outage recovery, empty/reset states and consistent multiline cell padding.
 
 Playwright starts the production preview server on port 4173 and intercepts `/api` with isolated synthetic fixtures; it does not require Docker or real credentials and does not write to the database. These are frontend browser tests with a controlled API boundary. Backend/database integration is verified separately by gateway tests. The normal Docker app uses the actual API; no fixture data are bundled into production.
 

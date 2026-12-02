@@ -2,6 +2,16 @@ export type Collection = 'runs' | 'models' | 'results'
 export type ModelFamily = 'lda' | 'svm' | 'mlp'
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'interrupted'
 
+export interface RegistryFilter {
+  key: string
+  label: string
+  allLabel: string
+  description: string
+  options: { value: string; label: string }[]
+}
+
+export type RegistryFilterValues = Record<string, string>
+
 export interface RegistryRow {
   id: string
   family: ModelFamily

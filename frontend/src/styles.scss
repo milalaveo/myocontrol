@@ -324,6 +324,20 @@ body {
 .table-scroll {
   overflow-x: auto;
 }
+.table-scroll .cds--data-table tbody td {
+  padding-block: spacing.$spacing-04;
+  vertical-align: middle;
+}
+.table-scroll .recording-secondary {
+  margin-top: spacing.$spacing-02;
+  line-height: 1.25rem;
+}
+.cds--data-table-container > .cds--data-table-header {
+  padding: spacing.$spacing-05;
+}
+.cds--data-table-container + .cds--pagination {
+  margin-top: 0;
+}
 .identifier {
   @include type.type-style('code-01');
 }
@@ -445,6 +459,18 @@ body {
   flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 1.5rem;
+}
+.registry-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  > .cds--form-item {
+    flex: 0 1 24rem;
+    min-width: 0;
+  }
 }
 .metric-summary {
   display: grid;

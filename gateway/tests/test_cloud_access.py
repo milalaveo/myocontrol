@@ -343,6 +343,62 @@ class CloudAccessTests(unittest.TestCase):
             self.ml.get(f"/v1/registry/missing/{first}", headers=headers).status_code,
         )
 
+    def test_status_filter_applies_before_pagination_and_keeps_owner_scope(self):
+        failed = [self.seed_run(self.owner), self.seed_run(self.owner)]
+        foreign = self.seed_run(uuid.uuid4())
+        with self.db.begin() as c:
+            for identifier in [*failed, foreign]:
+                c.execute(
+                    text("""UPDATE ml_experiments.experiment_runs SET status='running',
+                    worker_client_id=:worker, lease_sha256=:hash, started_at=CURRENT_TIMESTAMP,
+                    heartbeat_at=CURRENT_TIMESTAMP, lease_expires_at=CURRENT_TIMESTAMP+interval '10 minutes'
+                    WHERE id=:id"""),
+                    {"id": identifier, "worker": uuid.uuid4(), "hash": "b" * 64},
+                )
+                c.execute(
+                    text(
+                        """UPDATE ml_experiments.experiment_runs SET status='failed',
+                    completed_at=clock_timestamp(), error='fixture failure' WHERE id=:id"""
+                    ),
+                    {"id": identifier},
+                )
+        self.seed_run(
+            self.owner
+        )  # Newest, unfiltered first page contains no failed run.
+        headers = self.ml_headers()
+        unfiltered = self.ml.get("/v1/registry/runs?limit=1", headers=headers)
+        self.assertEqual("queued", unfiltered.json()["items"][0]["status"])
+        first = self.ml.get("/v1/registry/runs?status=failed&limit=1", headers=headers)
+        self.assertEqual(200, first.status_code, first.text)
+        self.assertEqual(1, first.json()["next_offset"])
+        second = self.ml.get(
+            "/v1/registry/runs?status=failed&limit=1&offset=1", headers=headers
+        )
+        self.assertIsNone(second.json()["next_offset"])
+        self.assertEqual(
+            {str(identifier) for identifier in failed},
+            {first.json()["items"][0]["id"], second.json()["items"][0]["id"]},
+        )
+        for value in ("running", "succeeded", "interrupted"):
+            response = self.ml.get(
+                "/v1/registry/runs", params={"status": value}, headers=headers
+            )
+            self.assertEqual(200, response.status_code, response.text)
+            self.assertEqual([], response.json()["items"])
+        self.assertEqual(
+            422,
+            self.ml.get(
+                "/v1/registry/runs?status=unknown", headers=headers
+            ).status_code,
+        )
+        for collection in ("models", "results"):
+            self.assertEqual(
+                422,
+                self.ml.get(
+                    f"/v1/registry/{collection}?status=failed", headers=headers
+                ).status_code,
+            )
+
     def test_registry_denies_direct_and_basic_access(self):
         self.assertEqual(401, self.ml.get("/v1/registry/runs").status_code)
         self.assertEqual(
@@ -397,8 +453,25 @@ class CloudAccessTests(unittest.TestCase):
                 f"/cloud/v1/runs?item_id={uuid.uuid4()}", headers=headers
             )
             self.assertIn("items", listed.json())
-            listing = self.client.get("/cloud/v1/runs?limit=1", headers=headers)
+            listing = self.client.get(
+                "/cloud/v1/runs?limit=1&status=queued", headers=headers
+            )
             self.assertEqual(str(run), listing.json()["items"][0]["id"])
+            self.assertEqual(
+                {"limit": 1, "offset": 0, "status": "queued"},
+                transport.__aenter__.return_value.get.call_args.kwargs["params"],
+            )
+            calls = transport.__aenter__.return_value.get.call_count
+            for path in (
+                "runs?status=unknown",
+                "models?status=queued",
+                "results?status=queued",
+            ):
+                self.assertEqual(
+                    422,
+                    self.client.get("/cloud/v1/" + path, headers=headers).status_code,
+                )
+            self.assertEqual(calls, transport.__aenter__.return_value.get.call_count)
             self.assertEqual(
                 404, self.client.get("/cloud/v1/secret", headers=headers).status_code
             )

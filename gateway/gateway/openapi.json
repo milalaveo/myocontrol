@@ -6759,6 +6759,67 @@
               "description": "Filter experiments by status before pagination; runs only.",
               "title": "Status"
             }
+          },
+          {
+            "description": "Search the entire registry by name, ID, dataset or participant.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search the entire registry by name, ID, dataset or participant.",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "family",
+                    "condition",
+                    "status",
+                    "execution_location",
+                    "created_at",
+                    "published_at",
+                    "accuracy",
+                    "macro_f1",
+                    "rest_false_activation_rate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_dir",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Sort Dir",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13914,6 +13975,67 @@
               "description": "Filter experiments by status before pagination; runs only.",
               "title": "Status"
             }
+          },
+          {
+            "description": "Search the entire registry by name, ID, dataset or participant.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search the entire registry by name, ID, dataset or participant.",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "family",
+                    "condition",
+                    "status",
+                    "execution_location",
+                    "created_at",
+                    "published_at",
+                    "accuracy",
+                    "macro_f1",
+                    "rest_false_activation_rate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_dir",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Sort Dir",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -14545,6 +14667,67 @@
               ],
               "description": "Filter experiments by status before pagination; runs only.",
               "title": "Status"
+            }
+          },
+          {
+            "description": "Search the entire registry by name, ID, dataset or participant.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search the entire registry by name, ID, dataset or participant.",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "family",
+                    "condition",
+                    "status",
+                    "execution_location",
+                    "created_at",
+                    "published_at",
+                    "accuracy",
+                    "macro_f1",
+                    "rest_false_activation_rate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_dir",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Sort Dir",
+              "type": "string"
             }
           }
         ],

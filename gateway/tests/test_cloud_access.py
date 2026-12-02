@@ -399,6 +399,42 @@ class CloudAccessTests(unittest.TestCase):
                 ).status_code,
             )
 
+    def test_search_and_sort_apply_before_pagination_and_keep_owner_scope(self):
+        import json
+        names = ["Zulu demo", "alpha demo", "Beta demo", "Literal %_! demo"]
+        with self.db.begin() as c:
+            for i, name in enumerate(names):
+                c.execute(text("""INSERT INTO ml_experiments.experiment_runs
+                    (operator_id,submission_key,kind,family,condition,execution_location,manifest_id,manifest_sha256,
+                    feature_contract,input_snapshot,parameters,seed,software_version)
+                    VALUES (:owner,:key,'source_train','lda','source_only','local_workstation',:manifest,:hash,
+                    '{"version":"fixture-v1"}',CAST(:snapshot AS jsonb),CAST(:parameters AS jsonb),1,'http-test')"""), {
+                        "owner":self.owner, "key":str(uuid.uuid4()), "manifest":uuid.uuid4(), "hash":"a"*64,
+                        "snapshot":json.dumps({"name":"Forearm dataset", "target_participant_key":"test-participant"}),
+                        "parameters":json.dumps({"name":name}),
+                    })
+        self.seed_run(uuid.uuid4())
+        headers=self.ml_headers()
+        base={"q":"DEMO", "sort_by":"name", "sort_dir":"asc", "limit":1}
+        first=self.ml.get("/v1/registry/runs",params=base,headers=headers)
+        self.assertEqual(200,first.status_code,first.text)
+        self.assertEqual("alpha demo",first.json()["items"][0]["name"])
+        self.assertEqual(1,first.json()["next_offset"])
+        second=self.ml.get("/v1/registry/runs",params={**base,"offset":1},headers=headers)
+        self.assertEqual("Beta demo",second.json()["items"][0]["name"])
+        desc=self.ml.get("/v1/registry/runs",params={**base,"sort_dir":"desc","status":"queued"},headers=headers)
+        self.assertEqual("Zulu demo",desc.json()["items"][0]["name"])
+        for query, count in [("%_!",1),("forearm",4),("TEST-PARTICIPANT",4),("' OR 1=1 --",0)]:
+            response=self.ml.get("/v1/registry/runs",params={"q":query},headers=headers)
+            self.assertEqual(200,response.status_code,response.text)
+            self.assertEqual(count,len(response.json()["items"]))
+        for params in [{"sort_by":"name; DROP TABLE x"},{"sort_by":"accuracy"},{"sort_dir":"sideways"},{"q":"x"*201}]:
+            self.assertEqual(422,self.ml.get("/v1/registry/runs",params=params,headers=headers).status_code)
+        for collection, fields in {"models":["name","family","condition","published_at"],"results":["name","family","condition","accuracy","macro_f1","rest_false_activation_rate"]}.items():
+            for field in fields:
+                response=self.ml.get(f"/v1/registry/{collection}",params={"q":"demo","sort_by":field,"sort_dir":"desc"},headers=headers)
+                self.assertEqual(200,response.status_code,response.text)
+
     def test_registry_denies_direct_and_basic_access(self):
         self.assertEqual(401, self.ml.get("/v1/registry/runs").status_code)
         self.assertEqual(
@@ -454,13 +490,17 @@ class CloudAccessTests(unittest.TestCase):
             )
             self.assertIn("items", listed.json())
             listing = self.client.get(
-                "/cloud/v1/runs?limit=1&status=queued", headers=headers
+                f"/cloud/v1/runs?limit=1&status=queued&q={run}&sort_by=name&sort_dir=desc", headers=headers
             )
             self.assertEqual(str(run), listing.json()["items"][0]["id"])
             self.assertEqual(
-                {"limit": 1, "offset": 0, "status": "queued"},
+                {"limit": 1, "offset": 0, "status": "queued", "q": str(run), "sort_by": "name", "sort_dir": "desc"},
                 transport.__aenter__.return_value.get.call_args.kwargs["params"],
             )
+            forwarded = transport.__aenter__.return_value.get.call_args.kwargs["params"]
+            self.assertEqual(str(run), forwarded["q"])
+            self.assertEqual("name", forwarded["sort_by"])
+            self.assertEqual("desc", forwarded["sort_dir"])
             calls = transport.__aenter__.return_value.get.call_count
             for path in (
                 "runs?status=unknown",

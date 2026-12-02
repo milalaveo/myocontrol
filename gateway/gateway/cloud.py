@@ -64,6 +64,9 @@ async def registry_list(
         default=None,
         description="Filter experiments by status before pagination; runs only.",
     ),
+    q: str | None = Query(default=None, max_length=200, description="Search the entire registry by name, ID, dataset or participant."),
+    sort_by: Literal["name", "family", "condition", "status", "execution_location", "created_at", "published_at", "accuracy", "macro_f1", "rest_false_activation_rate"] | None = Query(default=None),
+    sort_dir: Literal["asc", "desc"] = Query(default="asc"),
     actor=Depends(principal),
 ):
     if status is not None and collection in {"models", "results"}:
@@ -71,6 +74,11 @@ async def registry_list(
     params = {"limit": limit, "offset": offset}
     if status is not None:
         params["status"] = status
+    if q is not None:
+        params["q"] = q
+    if sort_by is not None:
+        params["sort_by"] = sort_by
+        params["sort_dir"] = sort_dir
     return await forward_registry(collection, request, None, actor, params)
 
 

@@ -8,6 +8,7 @@ export const collections = {
     icon: Chemistry,
     description: 'Track experiments executed on your local workstation.',
     title: 'Experiment history',
+    sortFields: ['name', 'family', 'condition', 'status', 'execution_location', 'created_at'],
     tableDescription: 'Configuration, execution status and reproducibility details.',
     filters: [
       {
@@ -33,6 +34,7 @@ export const collections = {
     icon: MachineLearningModel,
     description: 'Browse published models and their reproducibility metadata.',
     title: 'Published models',
+    sortFields: ['name', 'family', 'condition', 'published_at'],
     tableDescription: 'Verified model versions available to your account.',
     filters: [] as RegistryFilter[],
     empty: 'Published model versions will appear here after a run completes.',
@@ -43,6 +45,14 @@ export const collections = {
     icon: ChartEvaluation,
     description: 'Review completed evaluations and compare recognition metrics.',
     title: 'Evaluation results',
+    sortFields: [
+      'name',
+      'family',
+      'condition',
+      'accuracy',
+      'macro_f1',
+      'rest_false_activation_rate',
+    ],
     tableDescription: 'Metrics linked to models and frozen research manifests.',
     filters: [] as RegistryFilter[],
     empty: 'Completed evaluations will appear here with their metrics.',

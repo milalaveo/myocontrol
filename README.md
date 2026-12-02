@@ -69,3 +69,8 @@ Start the React interface with `docker compose --profile ui up -d --build` and o
 ## Local desktop
 
 See [desktop setup and delivery](desktop/README.md). The local Carbon application defaults to **A1–A4 at 1000 Hz**, supports capture, guided calibration and separate test recordings, replay, safe JSON LDA/SVM/MLP inference/hand display, SQLite persistence and recording/research publication queues. Start it from `desktop/` with `npm ci`, `npm run setup:runtime`, then `npm run dev`. The bundled research demo needs no connected device. Adaptation requires a compatible source package with explicit statistics or bounded source/replay material. Physical hardware and M1 acceptance require the corresponding device/OS.
+
+
+Registry search and sorting: Experiments, Models and Results use Carbon's table toolbar search and sortable column headers. Search matches names, IDs, datasets and participants without case sensitivity. Click a column header to cycle ascending, descending and default order. Search, status filters and sorting are applied on the server before pagination and preserved in the URL when paging, refreshing or returning from details. Changing a query or sort resets to page one. Search text is literal (including `%` and `_`); missing metrics sort last.
+
+The registry toolbar follows the official [Carbon filtering story](https://react.carbondesignsystem.com/?path=/story/components-datatable-filtering--default): search starts as a magnifier and expands on focus; filters open a tab-tip popover with draft values, Apply filter and Reset filters. Dismissing the popover discards unapplied changes. On narrow screens Compare uses Carbon's icon button to leave room for search.

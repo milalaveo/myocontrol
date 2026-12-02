@@ -20,39 +20,59 @@ export default function RegistryTable({
   onSelect,
   selectedIds = [],
   onToggle,
+  sortKey = '',
+  sortDirection = 'asc',
+  onSort,
 }: {
   collection: Collection
   rows: RegistryRow[]
   onSelect: (id: string) => void
   selectedIds?: string[]
   onToggle?: (id: string) => void
+  sortKey?: string
+  sortDirection?: 'asc' | 'desc'
+  onSort?: (key: string) => void
 }) {
   const config = collections[collection]
+  const header = (key: string, label: string) => (
+    <TableHeader
+      isSortable={Boolean(onSort)}
+      isSortHeader={sortKey === key}
+      sortDirection={sortKey === key ? (sortDirection === 'asc' ? 'ASC' : 'DESC') : 'NONE'}
+      onClick={() => onSort?.(key)}
+    >
+      {label}
+    </TableHeader>
+  )
   return (
     <div className="table-scroll" role="region" aria-label={`${config.name} table`} tabIndex={0}>
-      <Table size="xl" aria-label={config.name}>
+      <Table isSortable={Boolean(onSort)} size="xl" aria-label={config.name}>
         <TableHead>
           <TableRow>
             {onToggle && <TableHeader>Compare</TableHeader>}
-            <TableHeader>
-              {collection === 'models'
+            {header(
+              'name',
+              collection === 'models'
                 ? 'Model'
                 : collection === 'runs'
                   ? 'Experiment'
-                  : 'Evaluation'}
-            </TableHeader>
-            <TableHeader>Family</TableHeader>
-            <TableHeader>Condition</TableHeader>
+                  : 'Evaluation',
+            )}
+            {header('family', 'Family')}
+            {header('condition', 'Condition')}
             {collection === 'results' ? (
               <>
-                <TableHeader>Accuracy</TableHeader>
-                <TableHeader>Macro F1</TableHeader>
-                <TableHeader>Rest false activation</TableHeader>
+                {header('accuracy', 'Accuracy')}
+                {header('macro_f1', 'Macro F1')}
+                {header('rest_false_activation_rate', 'Rest false activation')}
               </>
             ) : (
               <>
-                <TableHeader>{collection === 'runs' ? 'Status' : 'Published'}</TableHeader>
-                {collection === 'runs' && <TableHeader>Execution</TableHeader>}
+                {header(
+                  collection === 'runs' ? 'status' : 'published_at',
+                  collection === 'runs' ? 'Status' : 'Published',
+                )}
+                {collection === 'runs' && header('execution_location', 'Execution')}
               </>
             )}
             <TableHeader>Details</TableHeader>

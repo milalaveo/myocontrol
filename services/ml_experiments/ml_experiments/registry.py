@@ -70,6 +70,34 @@ QUERIES = {
 }
 
 
+SortField = Literal[
+    "name", "family", "condition", "status", "execution_location", "created_at",
+    "published_at", "accuracy", "macro_f1", "rest_false_activation_rate",
+]
+# Only these expressions may enter ORDER BY; user input is never interpolated.
+SORT_FIELDS = {
+    "runs": {
+        "name": "lower(coalesce(parameters->>'name', ''))",
+        "family": "family", "condition": "condition", "status": "status",
+        "execution_location": "execution_location", "created_at": "created_at",
+    },
+    "models": {
+        "name": "lower(p.name)", "family": "p.family", "condition": "p.condition",
+        "published_at": "p.published_at",
+    },
+    "results": {
+        "name": "lower(coalesce(r.parameters->>'name', m.name))",
+        "family": "e.family", "condition": "e.condition", "accuracy": "e.accuracy",
+        "macro_f1": "e.macro_f1", "rest_false_activation_rate": "e.rest_false_activation_rate",
+    },
+}
+SEARCH_FIELDS = {
+    "runs": ["id::text", "parameters->>'name'", "input_snapshot->>'name'", "input_snapshot->>'target_participant_key'"],
+    "models": ["p.id::text", "p.name", "r.input_snapshot->>'name'", "r.input_snapshot->>'target_participant_key'"],
+    "results": ["e.id::text", "r.parameters->>'name'", "m.name", "r.input_snapshot->>'name'", "r.input_snapshot->>'target_participant_key'"],
+}
+
+
 @router.get("/{collection}", response_model=RunPage | ModelPage | ResultPage)
 def listing(
     collection: str,
@@ -81,6 +109,9 @@ def listing(
         default=None,
         description="Filter experiments by status before pagination; runs only.",
     ),
+    q: str | None = Query(default=None, max_length=200, description="Case-insensitive literal search by name, ID, dataset or participant; before pagination."),
+    sort_by: SortField | None = Query(default=None, description="Sort column; available fields depend on the registry."),
+    sort_dir: Literal["asc", "desc"] = Query(default="asc"),
     actor: UUID = Depends(operator),
     session: Session = Depends(get_session),
 ):
@@ -93,6 +124,20 @@ def listing(
     if status is not None:
         sql += " AND status=:status"
         parameters["status"] = status
+    if q and q.strip():
+        # Escape LIKE metacharacters so %, _ and ! are searched literally.
+        parameters["query"] = "%" + q.strip().lower().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+        sql += " AND (" + " OR ".join(
+            f"lower(coalesce({field}, '')) LIKE :query ESCAPE '!'"
+            for field in SEARCH_FIELDS[collection]
+        ) + ")"
+    if sort_by is not None:
+        expression = SORT_FIELDS[collection].get(sort_by)
+        if expression is None:
+            raise HTTPException(422, "Sort column is not available for this registry")
+        direction = "ASC" if sort_dir == "asc" else "DESC"
+        # A unique tie-breaker keeps page boundaries stable; missing metrics stay last.
+        order = f"{expression} {direction} NULLS LAST, {QUERIES[collection][2]} {direction}"
     rows = list(
         session.execute(
             text(f"{sql} ORDER BY {order} LIMIT :limit OFFSET :offset"),

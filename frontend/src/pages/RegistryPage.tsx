@@ -11,7 +11,7 @@ import {
   TableContainer,
   Tile,
 } from '@carbon/react'
-import { ArrowLeft, Renew, Reset } from '@carbon/icons-react'
+import { ArrowLeft, ChartEvaluation, Renew, Reset } from '@carbon/icons-react'
 import { collections } from '../config/collections'
 import { useRegistry } from '../hooks/useRegistry'
 import { PAGE_SIZE } from '../services/registry'
@@ -43,9 +43,36 @@ export default function RegistryPage({ collection }: { collection: Collection })
       ),
     [config, search],
   )
+  const query = (search.get('q') ?? '').slice(0, 200)
+  const [queryInput, setQueryInput] = useState(query)
+  const sortBy = search.get('sort_by') ?? ''
+  const sortKey = config.sortFields.includes(sortBy) ? sortBy : ''
+  const sortDirection = search.get('sort_dir') === 'desc' ? 'desc' : 'asc'
+  const options = useMemo(
+    () => ({
+      ...filters,
+      ...(query.trim() ? { q: query.trim() } : {}),
+      ...(sortKey ? { sort_by: sortKey, sort_dir: sortDirection } : {}),
+    }),
+    [filters, query, sortKey, sortDirection],
+  )
+
+  useEffect(() => setQueryInput(query), [query, collection])
+  useEffect(() => {
+    if (queryInput.trim() === query.trim()) return
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(search)
+      if (queryInput.trim()) next.set('q', queryInput.trim())
+      else next.delete('q')
+      next.delete('page')
+      setSearch(next, { replace: true })
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [queryInput, query, search, setSearch])
+
   const [refresh, setRefresh] = useState(0)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const state = useRegistry(collection, offset, id, refresh, filters)
+  const state = useRegistry(collection, offset, id, refresh, options)
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -116,13 +143,18 @@ export default function RegistryPage({ collection }: { collection: Collection })
             description={config.tableDescription}
           >
             <RegistryFilters
+              query={queryInput}
+              onSearch={setQueryInput}
+              searchLabel={`Search ${config.name.toLowerCase()}`}
               filters={config.filters}
               values={filters}
               label={`Filter ${config.name.toLowerCase()}`}
-              onChange={(key, value) => {
+              onApply={(values) => {
                 const next = new URLSearchParams(search)
-                if (value) next.set(key, value)
-                else next.delete(key)
+                config.filters.forEach(({ key }) => {
+                  if (values[key]) next.set(key, values[key])
+                  else next.delete(key)
+                })
                 next.delete('page')
                 setSearch(next)
               }}
@@ -137,12 +169,24 @@ export default function RegistryPage({ collection }: { collection: Collection })
                   {collection === 'results' && (
                     <>
                       <Button
+                        className="registry-compare-text"
                         size="lg"
                         disabled={selectedIds.length < 2}
                         onClick={() => navigate(`/results/compare?ids=${selectedIds.join(',')}`)}
                       >
                         Compare selected ({selectedIds.length})
                       </Button>
+                      <IconButton
+                        className="registry-compare-icon"
+                        kind="primary"
+                        size="lg"
+                        label={`Compare selected (${selectedIds.length})`}
+                        align="bottom-end"
+                        disabled={selectedIds.length < 2}
+                        onClick={() => navigate(`/results/compare?ids=${selectedIds.join(',')}`)}
+                      >
+                        <ChartEvaluation size={16} />
+                      </IconButton>
                       {selectedIds.length > 0 && (
                         <IconButton
                           kind="ghost"
@@ -188,13 +232,13 @@ export default function RegistryPage({ collection }: { collection: Collection })
               <Tile className="empty-state">
                 <config.icon size={48} />
                 <h2>
-                  {Object.keys(filters).length
+                  {Object.keys(filters).length || query.trim()
                     ? `No ${config.name.toLowerCase()} match these filters`
                     : `No ${config.name.toLowerCase()} yet`}
                 </h2>
                 <p>
-                  {Object.keys(filters).length
-                    ? 'Choose different filters or clear them to see all records.'
+                  {Object.keys(filters).length || query.trim()
+                    ? 'Change the search or filters to see matching records.'
                     : config.empty}
                 </p>
               </Tile>
@@ -202,6 +246,20 @@ export default function RegistryPage({ collection }: { collection: Collection })
               <RegistryTable
                 collection={collection}
                 rows={state.page.items}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSort={(key) => {
+                  const next = new URLSearchParams(search)
+                  if (key === sortKey && sortDirection === 'desc') {
+                    next.delete('sort_by')
+                    next.delete('sort_dir')
+                  } else {
+                    next.set('sort_by', key)
+                    next.set('sort_dir', key === sortKey ? 'desc' : 'asc')
+                  }
+                  next.delete('page')
+                  setSearch(next)
+                }}
                 selectedIds={selectedIds}
                 onToggle={
                   collection === 'results'

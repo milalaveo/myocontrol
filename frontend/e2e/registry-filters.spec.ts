@@ -46,6 +46,7 @@ test('registry filters match all pages, reset pagination and survive details, re
     page.getByRole('button', { name: 'Filter experiments', exact: true }),
   ).toHaveAttribute('aria-expanded', 'true')
   await page.getByLabel('Experiment status', { exact: true }).selectOption('failed')
+  await page.getByRole('button', { name: 'Apply filter', exact: true }).click()
   await expect(page).toHaveURL(/\/experiments\?status=failed$/)
   // This match was absent from the first unfiltered page.
   await expect(page.getByText('Experiment 27', { exact: true })).toBeVisible()
@@ -65,7 +66,8 @@ test('registry filters match all pages, reset pagination and survive details, re
     .getByRole('table', { name: 'Experiment history', exact: true })
     .locator('thead tr, tbody tr')
     .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
-  expect(rowHeights.every((height) => height === 64)).toBe(true)
+  // Collapsed borders can add half a pixel to Carbon sortable headers.
+  for (const height of rowHeights) expect(Math.abs(height - 64)).toBeLessThanOrEqual(0.5)
   await page.screenshot({ path: testInfo.outputPath('experiment-status-filter.png') })
   await page.getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(page).toHaveURL(/\/experiments\?status=failed&page=2$/)
@@ -76,18 +78,23 @@ test('registry filters match all pages, reset pagination and survive details, re
   await page.getByRole('button', { name: 'Back to experiments', exact: true }).click()
   await expect(page).toHaveURL(/\/experiments\?status=failed&page=2$/)
   await page.reload()
+  await page.getByRole('button', { name: 'Filter experiments', exact: true }).click()
   await expect(page.getByLabel('Experiment status', { exact: true })).toHaveValue('failed')
+  await page.keyboard.press('Escape')
   await expect(page.getByText('Experiment 52', { exact: true })).toBeVisible()
   failNext = true
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('Registry temporarily unavailable', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('Experiment 52', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Filter experiments', exact: true }).click()
   await page.getByLabel('Experiment status', { exact: true }).selectOption('running')
+  await page.getByRole('button', { name: 'Apply filter', exact: true }).click()
   await expect(
     page.getByRole('heading', { name: 'No experiments match these filters' }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Clear filters', exact: true }).click()
+  await page.getByRole('button', { name: 'Filter experiments', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
   await expect(page).toHaveURL(/\/experiments$/)
   await expect(page.getByText('Experiment 1', { exact: true })).toBeVisible()
 })

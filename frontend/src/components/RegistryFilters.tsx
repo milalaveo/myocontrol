@@ -1,97 +1,140 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import {
-  IconButton,
+  Button,
+  Layer,
+  Popover,
+  PopoverContent,
   Select,
   SelectItem,
   TableToolbar,
   TableToolbarContent,
-  Tag,
+  TableToolbarSearch,
 } from '@carbon/react'
-import { Filter, Reset } from '@carbon/icons-react'
+import { Filter } from '@carbon/icons-react'
 import type { RegistryFilter, RegistryFilterValues } from '../types/cloud'
 
 export default function RegistryFilters({
   filters,
   values,
-  onChange,
+  onApply,
   onClear,
   actions,
   label = 'Filter table',
+  query = '',
+  onSearch,
+  searchLabel = 'Search records',
 }: {
   filters: readonly RegistryFilter[]
   values: RegistryFilterValues
-  onChange: (key: string, value: string) => void
+  onApply: (values: RegistryFilterValues) => void
   onClear: () => void
   actions?: ReactNode
   label?: string
+  query?: string
+  onSearch?: (value: string) => void
+  searchLabel?: string
 }) {
-  const [expanded, setExpanded] = useState(Object.keys(values).length > 0)
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(values)
   const panelId = useId()
-  if (!filters.length && !actions) return null
+  const trigger = useRef<HTMLButtonElement>(null)
+  const close = () => {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  if (!filters.length && !actions && !onSearch) return null
   return (
-    <>
-      <TableToolbar size="lg" aria-label="Table controls">
-        <TableToolbarContent>
-          <div className="registry-active-filters" role="status" aria-label="Active filters">
-            {filters
-              .filter((filter) => values[filter.key])
-              .map((filter) => (
-                <Tag key={filter.key} type="blue" size="sm" title={filter.label}>
-                  {filter.options.find((option) => option.value === values[filter.key])?.label}
-                </Tag>
-              ))}
-          </div>
-          {Object.keys(values).length > 0 && (
-            <IconButton
-              kind="ghost"
-              size="lg"
-              label="Clear filters"
+    <TableToolbar size="lg" aria-label="Table controls">
+      <TableToolbarContent>
+        {onSearch && (
+          <TableToolbarSearch
+            defaultExpanded={Boolean(query)}
+            defaultValue={query}
+            value={query}
+            labelText={searchLabel}
+            placeholder={searchLabel}
+            onChange={(event, value) =>
+              onSearch((value ?? (event ? event.target.value : '')).slice(0, 200))
+            }
+            onClear={() => onSearch('')}
+          />
+        )}
+        {filters.length > 0 && (
+          <Layer>
+            <Popover
+              open={open}
+              isTabTip
+              autoAlign
               align="bottom-end"
-              onClick={onClear}
+              onRequestClose={() => setOpen(false)}
             >
-              <Reset size={16} />
-            </IconButton>
-          )}
-          {filters.length > 0 && (
-            <IconButton
-              kind="ghost"
-              size="lg"
-              label={label}
-              align="bottom-end"
-              aria-expanded={expanded}
-              aria-controls={panelId}
-              onClick={() => setExpanded((value) => !value)}
-            >
-              <Filter size={16} />
-            </IconButton>
-          )}
-          {actions}
-        </TableToolbarContent>
-      </TableToolbar>
-      {filters.length > 0 && (
-        <section
-          id={panelId}
-          className="registry-filters"
-          aria-label="Registry filters"
-          hidden={!expanded}
-        >
-          {filters.map((filter) => (
-            <Select
-              key={filter.key}
-              id={`registry-filter-${filter.key}`}
-              labelText={filter.label}
-              helperText={filter.description}
-              value={values[filter.key] ?? ''}
-              onChange={(event) => onChange(filter.key, event.target.value)}
-            >
-              <SelectItem value="" text={filter.allLabel} />
-              {filter.options.map((option) => (
-                <SelectItem key={option.value} value={option.value} text={option.label} />
-              ))}
-            </Select>
-          ))}
-        </section>
-      )}
-    </>
+              <button
+                ref={trigger}
+                className="cds--toolbar-action"
+                type="button"
+                aria-label={label}
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => {
+                  if (!open) setDraft(values)
+                  setOpen(!open)
+                }}
+              >
+                <Filter size={16} />
+              </button>
+              <PopoverContent
+                id={panelId}
+                hidden={!open}
+                role="dialog"
+                aria-label={label}
+                className="registry-filter-popover"
+              >
+                <div className="registry-filter-fields">
+                  {filters.map((filter) => (
+                    <Select
+                      key={filter.key}
+                      id={`${panelId}-${filter.key}`}
+                      labelText={filter.label}
+                      helperText={filter.description}
+                      value={draft[filter.key] ?? ''}
+                      onChange={(event) =>
+                        setDraft((current) => ({ ...current, [filter.key]: event.target.value }))
+                      }
+                    >
+                      <SelectItem value="" text={filter.allLabel} />
+                      {filter.options.map((option) => (
+                        <SelectItem key={option.value} value={option.value} text={option.label} />
+                      ))}
+                    </Select>
+                  ))}
+                </div>
+                <div className="registry-filter-actions">
+                  <Button
+                    kind="secondary"
+                    onClick={() => {
+                      onClear()
+                      close()
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                  <Button
+                    kind="primary"
+                    onClick={() => {
+                      onApply(draft)
+                      close()
+                    }}
+                  >
+                    Apply filter
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </Layer>
+        )}
+        {actions}
+      </TableToolbarContent>
+    </TableToolbar>
   )
 }

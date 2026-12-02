@@ -3747,6 +3747,69 @@
             }
           },
           {
+            "description": "Case-insensitive literal search by name, ID, dataset or participant; before pagination.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive literal search by name, ID, dataset or participant; before pagination.",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Sort column; available fields depend on the registry.",
+            "in": "query",
+            "name": "sort_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "name",
+                    "family",
+                    "condition",
+                    "status",
+                    "execution_location",
+                    "created_at",
+                    "published_at",
+                    "accuracy",
+                    "macro_f1",
+                    "rest_false_activation_rate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Sort column; available fields depend on the registry.",
+              "title": "Sort By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_dir",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Sort Dir",
+              "type": "string"
+            }
+          },
+          {
             "example": "00000000-0000-4000-8000-000000000011",
             "in": "header",
             "name": "x-operator-id",

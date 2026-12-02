@@ -41,6 +41,10 @@ test('registry filters match all pages, reset pagination and survive details, re
   await expect(page.getByText('Experiment 1', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(page).toHaveURL(/\/experiments\?page=2$/)
+  await page.getByRole('button', { name: 'Filter experiments', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'Filter experiments', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'true')
   await page.getByLabel('Experiment status', { exact: true }).selectOption('failed')
   await expect(page).toHaveURL(/\/experiments\?status=failed$/)
   // This match was absent from the first unfiltered page.
@@ -57,6 +61,11 @@ test('registry filters match all pages, reset pagination and survive details, re
     })
   expect(spacing[0]).toBeGreaterThanOrEqual(12)
   expect(spacing[1]).toBeGreaterThanOrEqual(12)
+  const rowHeights = await page
+    .getByRole('table', { name: 'Experiment history', exact: true })
+    .locator('thead tr, tbody tr')
+    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
+  expect(rowHeights.every((height) => height === 64)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('experiment-status-filter.png') })
   await page.getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(page).toHaveURL(/\/experiments\?status=failed&page=2$/)

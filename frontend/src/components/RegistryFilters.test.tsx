@@ -22,6 +22,19 @@ const filters: RegistryFilter[] = [
 ]
 
 describe('RegistryFilters', () => {
+  it('opens the native toolbar filter with keyboard and exposes its panel', async () => {
+    const user = userEvent.setup()
+    render(<RegistryFilters filters={filters} values={{}} onChange={vi.fn()} onClear={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'Filter table' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('Experiment status')).not.toBeVisible()
+    button.focus()
+    await user.keyboard('{Enter}')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('Experiment status')).toBeVisible()
+    await user.click(button)
+    expect(screen.getByLabelText('Experiment status')).not.toBeVisible()
+  })
   it('uses the registry declarations and emits the changed field, including reset', async () => {
     const change = vi.fn()
     const user = userEvent.setup()

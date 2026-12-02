@@ -6,10 +6,12 @@ import {
   Button,
   DataTableSkeleton,
   InlineLoading,
+  IconButton,
   Pagination,
+  TableContainer,
   Tile,
 } from '@carbon/react'
-import { ArrowLeft, Renew } from '@carbon/icons-react'
+import { ArrowLeft, Renew, Reset } from '@carbon/icons-react'
 import { collections } from '../config/collections'
 import { useRegistry } from '../hooks/useRegistry'
 import { PAGE_SIZE } from '../services/registry'
@@ -68,58 +70,24 @@ export default function RegistryPage({ collection }: { collection: Collection })
           </h1>
           <p className="supporting-text">{config.description}</p>
         </div>
-        <Button
-          kind="tertiary"
-          renderIcon={Renew}
-          disabled={state.status === 'loading'}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          Refresh
-        </Button>
+        {id && (
+          <Button
+            kind="tertiary"
+            renderIcon={Renew}
+            disabled={state.status === 'loading'}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Refresh
+          </Button>
+        )}
       </div>
       {state.status === 'error' && <ErrorNotice message={state.message} />}
-      {!id && (
-        <RegistryFilters
-          filters={config.filters}
-          values={filters}
-          onChange={(key, value) => {
-            const next = new URLSearchParams(search)
-            if (value) next.set(key, value)
-            else next.delete(key)
-            next.delete('page')
-            setSearch(next)
-          }}
-          onClear={() => {
-            const next = new URLSearchParams(search)
-            config.filters.forEach((filter) => next.delete(filter.key))
-            next.delete('page')
-            setSearch(next)
-          }}
-        />
-      )}
       {collection === 'runs' && !id && (
-        <p>
+        <p className="registry-workstation-link">
           <Link className="text-link" to="/experiments/jobs">
             Train source models on a workstation
           </Link>
         </p>
-      )}
-      {collection === 'results' && !id && (
-        <div className="comparison-actions">
-          <Button
-            size="sm"
-            kind="tertiary"
-            disabled={selectedIds.length < 2}
-            onClick={() => navigate(`/results/compare?ids=${selectedIds.join(',')}`)}
-          >
-            Compare selected ({selectedIds.length})
-          </Button>
-          {selectedIds.length > 0 && (
-            <Button size="sm" kind="ghost" onClick={() => setSelectedIds([])}>
-              Clear selection
-            </Button>
-          )}
-        </div>
       )}
       {id ? (
         <section aria-busy={state.status === 'loading'} className="details-section">
@@ -142,74 +110,136 @@ export default function RegistryPage({ collection }: { collection: Collection })
         </section>
       ) : (
         <section aria-label={config.name} aria-busy={state.status === 'loading'}>
-          {state.status === 'loading' ? (
-            <div role="status" aria-label="Loading registry">
-              <DataTableSkeleton
-                columnCount={collection === 'results' ? 7 : 6}
-                rowCount={5}
-                showHeader={false}
-                showToolbar={false}
-              />
-            </div>
-          ) : state.status === 'error' ? (
-            <Tile className="empty-state">
-              <h2>Unable to load {config.name.toLowerCase()}</h2>
-              <p>Refresh the workspace to try again.</p>
-            </Tile>
-          ) : state.page.items.length === 0 ? (
-            <Tile className="empty-state">
-              <config.icon size={48} />
-              <h2>
-                {Object.keys(filters).length
-                  ? `No ${config.name.toLowerCase()} match these filters`
-                  : `No ${config.name.toLowerCase()} yet`}
-              </h2>
-              <p>
-                {Object.keys(filters).length
-                  ? 'Choose different filters or clear them to see all records.'
-                  : config.empty}
-              </p>
-            </Tile>
-          ) : (
-            <RegistryTable
-              collection={collection}
-              rows={state.page.items}
-              selectedIds={selectedIds}
-              onToggle={
-                collection === 'results'
-                  ? (itemId) =>
-                      setSelectedIds((items) =>
-                        items.includes(itemId)
-                          ? items.filter((item) => item !== itemId)
-                          : [...items, itemId],
-                      )
-                  : undefined
-              }
-              onSelect={(itemId) => navigate(`${config.path}/${itemId}${locationSearch(search)}`)}
-            />
-          )}
-          {state.status === 'success' && (state.page.items.length > 0 || offset > 0) && (
-            <Pagination
-              page={pageNumber}
-              pageSize={PAGE_SIZE}
-              pageSizes={[PAGE_SIZE]}
-              pagesUnknown
-              itemText={() =>
-                state.page.items.length
-                  ? `${offset + 1}–${offset + state.page.items.length} items`
-                  : '0 items'
-              }
-              isLastPage={state.page.next_offset == null}
-              totalItems={offset + state.page.items.length}
-              pageSizeInputDisabled
-              onChange={({ page }) => {
+          <TableContainer
+            className="registry-table"
+            title={config.title}
+            description={config.tableDescription}
+          >
+            <RegistryFilters
+              filters={config.filters}
+              values={filters}
+              label={`Filter ${config.name.toLowerCase()}`}
+              onChange={(key, value) => {
                 const next = new URLSearchParams(search)
-                if (page > 1) next.set('page', String(page))
-                else next.delete('page')
+                if (value) next.set(key, value)
+                else next.delete(key)
+                next.delete('page')
                 setSearch(next)
               }}
+              onClear={() => {
+                const next = new URLSearchParams(search)
+                config.filters.forEach((filter) => next.delete(filter.key))
+                next.delete('page')
+                setSearch(next)
+              }}
+              actions={
+                <>
+                  {collection === 'results' && (
+                    <>
+                      <Button
+                        size="lg"
+                        disabled={selectedIds.length < 2}
+                        onClick={() => navigate(`/results/compare?ids=${selectedIds.join(',')}`)}
+                      >
+                        Compare selected ({selectedIds.length})
+                      </Button>
+                      {selectedIds.length > 0 && (
+                        <IconButton
+                          kind="ghost"
+                          size="lg"
+                          label="Clear selection"
+                          align="bottom-end"
+                          onClick={() => setSelectedIds([])}
+                        >
+                          <Reset size={16} />
+                        </IconButton>
+                      )}
+                    </>
+                  )}
+                  <IconButton
+                    kind="ghost"
+                    size="lg"
+                    label="Refresh"
+                    align="bottom-end"
+                    disabled={state.status === 'loading'}
+                    onClick={() => setRefresh((value) => value + 1)}
+                  >
+                    <Renew size={16} />
+                  </IconButton>
+                </>
+              }
             />
-          )}
+            {state.status === 'loading' ? (
+              <div role="status" aria-label="Loading registry">
+                <DataTableSkeleton
+                  size="xl"
+                  columnCount={collection === 'results' ? 7 : 6}
+                  rowCount={5}
+                  showHeader={false}
+                  showToolbar={false}
+                />
+              </div>
+            ) : state.status === 'error' ? (
+              <Tile className="empty-state">
+                <h2>Unable to load {config.name.toLowerCase()}</h2>
+                <p>Refresh the workspace to try again.</p>
+              </Tile>
+            ) : state.page.items.length === 0 ? (
+              <Tile className="empty-state">
+                <config.icon size={48} />
+                <h2>
+                  {Object.keys(filters).length
+                    ? `No ${config.name.toLowerCase()} match these filters`
+                    : `No ${config.name.toLowerCase()} yet`}
+                </h2>
+                <p>
+                  {Object.keys(filters).length
+                    ? 'Choose different filters or clear them to see all records.'
+                    : config.empty}
+                </p>
+              </Tile>
+            ) : (
+              <RegistryTable
+                collection={collection}
+                rows={state.page.items}
+                selectedIds={selectedIds}
+                onToggle={
+                  collection === 'results'
+                    ? (itemId) =>
+                        setSelectedIds((items) =>
+                          items.includes(itemId)
+                            ? items.filter((item) => item !== itemId)
+                            : [...items, itemId],
+                        )
+                    : undefined
+                }
+                onSelect={(itemId) => navigate(`${config.path}/${itemId}${locationSearch(search)}`)}
+              />
+            )}
+            {state.status === 'success' && (state.page.items.length > 0 || offset > 0) && (
+              <Pagination
+                size="lg"
+                page={pageNumber}
+                pageSize={PAGE_SIZE}
+                pageSizes={[PAGE_SIZE]}
+                pagesUnknown
+                itemText={() =>
+                  state.page.items.length
+                    ? `${offset + 1}–${offset + state.page.items.length} items`
+                    : '0 items'
+                }
+                isLastPage={state.page.next_offset == null}
+                totalItems={offset + state.page.items.length}
+                pageSizeInputDisabled
+                onChange={({ page }) => {
+                  const next = new URLSearchParams(search)
+                  if (page > 1) next.set('page', String(page))
+                  else next.delete('page')
+                  setSearch(next)
+                }}
+              />
+            )}
+          </TableContainer>
         </section>
       )}
     </>

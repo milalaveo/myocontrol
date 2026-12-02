@@ -52,7 +52,8 @@ Live recognition, acquisition, calibration/adaptation, hand control and replay b
 
 ## Review the status filter
 
-Open **Experiments** (`/experiments`) and use **Experiment status** above the table.
+Open **Experiments** (`/experiments`), click **Filter experiments** in the table
+toolbar and use **Experiment status** in the disclosed filter panel.
 Choose a status whose experiments occur beyond the first unfiltered page: matching
 records are retrieved across the whole registry. Pagination then traverses matching
 records only. Open a row and return, reload, or share `/experiments?status=failed`;
@@ -62,6 +63,13 @@ models/results reject this experiment-only filter. Owner isolation is unchanged.
 
 Registry and recording tables use the same vertical cell padding, secondary-text
 spacing, table-header inset and pagination boundary, including multiline rows.
+The composition uses native Carbon `TableContainer`, `TableToolbar`,
+`TableToolbarContent`, `IconButton`, `Select`, `Tag` and `Pagination`. Registry rows
+use the XL two-line size (64 px) with matching header rows; supplementary values
+are available via tooltips and details. Refresh and comparison actions live in
+the toolbar. Filters remain operable during loading, empty and error states.
+See [Carbon Data Table guidelines](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines#formatting)
+and [React Storybook](https://react.carbondesignsystem.com/?path=/docs/components-datatable-basic--overview).
 
 ## Verification
 
@@ -78,7 +86,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-There are 20 unit tests across components, browser session restoration and the HTTP client. Nine e2e scenarios run at 1440 px, 768 px and 390 px (27 executions):
+There are 21 unit tests across components, browser session restoration and the HTTP client. Nine e2e scenarios run at 1440 px, 768 px and 390 px (27 executions):
 
 1. Invalid/valid login, paginated experiments, details and browser Back, page-reload session restoration, model/results navigation, synced recordings and JSON download, N/A metrics and logout.
 2. Protected deep-link restoration, API-error retry, empty registry, expired session and reauthentication.

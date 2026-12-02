@@ -330,7 +330,33 @@ body {
 }
 .table-scroll .recording-secondary {
   margin-top: spacing.$spacing-02;
-  line-height: 1.25rem;
+  line-height: 1rem;
+}
+.table-scroll td .cds--tag {
+  margin-block: 0;
+}
+.registry-summary {
+  width: clamp(14rem, 30vw, 32rem);
+}
+.registry-row-heading {
+  display: flex;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}
+.registry-row-name,
+.registry-row-metadata {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.registry-row-name {
+  min-width: 0;
+}
+.registry-row-heading .cds--tag {
+  flex-shrink: 0;
+}
+.registry-workstation-link {
+  margin-bottom: spacing.$spacing-05;
 }
 .cds--data-table-container > .cds--data-table-header {
   padding: spacing.$spacing-05;
@@ -465,12 +491,38 @@ body {
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  padding: spacing.$spacing-05;
+  background: var(--cds-layer);
+  border-bottom: 1px solid var(--cds-border-subtle);
 
   > .cds--form-item {
     flex: 0 1 24rem;
     min-width: 0;
   }
+}
+.registry-filters[hidden] {
+  display: none;
+}
+.recording-metadata {
+  white-space: nowrap;
+}
+.table-row-actions {
+  display: flex;
+  align-items: center;
+  gap: spacing.$spacing-05;
+}
+.table-row-actions .recording-open {
+  margin-bottom: 0;
+}
+.registry-active-filters {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-inline-end: auto;
+  padding-inline: spacing.$spacing-05;
+}
+.registry-active-filters .cds--tag {
+  max-width: 100%;
 }
 .metric-summary {
   display: grid;

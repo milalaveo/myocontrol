@@ -4,7 +4,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableHeader,
   TableRow,
@@ -30,114 +29,124 @@ export default function RegistryTable({
 }) {
   const config = collections[collection]
   return (
-    <TableContainer title={config.title} description={config.tableDescription}>
-      <div className="table-scroll" role="region" aria-label={`${config.name} table`} tabIndex={0}>
-        <Table size="lg" aria-label={config.name}>
-          <TableHead>
-            <TableRow>
-              {onToggle && <TableHeader>Compare</TableHeader>}
-              <TableHeader>
-                {collection === 'models'
-                  ? 'Model'
-                  : collection === 'runs'
-                    ? 'Experiment'
-                    : 'Evaluation'}
-              </TableHeader>
-              <TableHeader>Family</TableHeader>
-              <TableHeader>Condition</TableHeader>
+    <div className="table-scroll" role="region" aria-label={`${config.name} table`} tabIndex={0}>
+      <Table size="xl" aria-label={config.name}>
+        <TableHead>
+          <TableRow>
+            {onToggle && <TableHeader>Compare</TableHeader>}
+            <TableHeader>
+              {collection === 'models'
+                ? 'Model'
+                : collection === 'runs'
+                  ? 'Experiment'
+                  : 'Evaluation'}
+            </TableHeader>
+            <TableHeader>Family</TableHeader>
+            <TableHeader>Condition</TableHeader>
+            {collection === 'results' ? (
+              <>
+                <TableHeader>Accuracy</TableHeader>
+                <TableHeader>Macro F1</TableHeader>
+                <TableHeader>Rest false activation</TableHeader>
+              </>
+            ) : (
+              <>
+                <TableHeader>{collection === 'runs' ? 'Status' : 'Published'}</TableHeader>
+                {collection === 'runs' && <TableHeader>Execution</TableHeader>}
+              </>
+            )}
+            <TableHeader>Details</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.id}>
+              {onToggle && (
+                <TableCell>
+                  <Checkbox
+                    id={`compare-${row.id}`}
+                    labelText={`Compare evaluation ${row.id}`}
+                    hideLabel
+                    checked={selectedIds.includes(row.id)}
+                    disabled={!selectedIds.includes(row.id) && selectedIds.length >= 6}
+                    onChange={() => onToggle(row.id)}
+                  />
+                </TableCell>
+              )}
+              <TableCell title={row.id}>
+                <div className="registry-summary">
+                  <div className="registry-row-heading">
+                    <span
+                      className="registry-row-name"
+                      title={row.name || `${row.family.toUpperCase()} · ${readable(row.condition)}`}
+                    >
+                      {row.name || `${row.family.toUpperCase()} · ${readable(row.condition)}`}
+                    </span>
+                    {row.source_kind === 'synthetic' && (
+                      <Tag type="purple" size="sm">
+                        Synthetic demo
+                      </Tag>
+                    )}
+                  </div>
+                  <small
+                    className="recording-secondary registry-row-metadata"
+                    title={[`ID: ${row.id}`, row.target_participant_key, row.dataset_name]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  >
+                    {[
+                      collection !== 'models' ? row.id.slice(0, 8) : null,
+                      row.target_participant_key,
+                      row.dataset_name,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </div>
+              </TableCell>
+              <TableCell>{row.family.toUpperCase()}</TableCell>
+              <TableCell>{readable(row.condition)}</TableCell>
               {collection === 'results' ? (
                 <>
-                  <TableHeader>Accuracy</TableHeader>
-                  <TableHeader>Macro F1</TableHeader>
-                  <TableHeader>Rest false activation</TableHeader>
+                  <TableCell>{percentage(row.accuracy)}</TableCell>
+                  <TableCell>{percentage(row.macro_f1)}</TableCell>
+                  <TableCell title={row.rest_missing_reason ?? undefined}>
+                    {percentage(row.rest_false_activation_rate)}
+                  </TableCell>
                 </>
               ) : (
                 <>
-                  <TableHeader>{collection === 'runs' ? 'Status' : 'Published'}</TableHeader>
-                  {collection === 'runs' && <TableHeader>Execution</TableHeader>}
+                  <TableCell>
+                    {collection === 'runs' ? (
+                      <Tag type={statusColor(row.status)} size="sm">
+                        {readable(row.status ?? 'unknown')}
+                      </Tag>
+                    ) : row.published_at ? (
+                      new Date(row.published_at).toLocaleString()
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+                  {collection === 'runs' && (
+                    <TableCell>{readable(row.execution_location ?? '')}</TableCell>
+                  )}
                 </>
               )}
-              <TableHeader>Details</TableHeader>
+              <TableCell>
+                <Button
+                  kind="ghost"
+                  size="sm"
+                  renderIcon={ArrowRight}
+                  aria-label={`View ${collection === 'models' ? row.name : row.id}`}
+                  onClick={() => onSelect(row.id)}
+                >
+                  View
+                </Button>
+              </TableCell>
             </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                {onToggle && (
-                  <TableCell>
-                    <Checkbox
-                      id={`compare-${row.id}`}
-                      labelText={`Compare evaluation ${row.id}`}
-                      hideLabel
-                      checked={selectedIds.includes(row.id)}
-                      disabled={!selectedIds.includes(row.id) && selectedIds.length >= 6}
-                      onChange={() => onToggle(row.id)}
-                    />
-                  </TableCell>
-                )}
-                <TableCell title={row.id}>
-                  <span>
-                    {row.name || `${row.family.toUpperCase()} · ${readable(row.condition)}`}
-                  </span>
-                  {collection !== 'models' && (
-                    <small className="recording-secondary identifier">{row.id.slice(0, 8)}</small>
-                  )}
-                  {row.target_participant_key && (
-                    <small className="recording-secondary">{row.target_participant_key}</small>
-                  )}
-                  {row.dataset_name && (
-                    <small className="recording-secondary">{row.dataset_name}</small>
-                  )}
-                  {row.source_kind === 'synthetic' && (
-                    <Tag type="purple" size="sm">
-                      Synthetic demo
-                    </Tag>
-                  )}
-                </TableCell>
-                <TableCell>{row.family.toUpperCase()}</TableCell>
-                <TableCell>{readable(row.condition)}</TableCell>
-                {collection === 'results' ? (
-                  <>
-                    <TableCell>{percentage(row.accuracy)}</TableCell>
-                    <TableCell>{percentage(row.macro_f1)}</TableCell>
-                    <TableCell title={row.rest_missing_reason ?? undefined}>
-                      {percentage(row.rest_false_activation_rate)}
-                    </TableCell>
-                  </>
-                ) : (
-                  <>
-                    <TableCell>
-                      {collection === 'runs' ? (
-                        <Tag type={statusColor(row.status)} size="sm">
-                          {readable(row.status ?? 'unknown')}
-                        </Tag>
-                      ) : row.published_at ? (
-                        new Date(row.published_at).toLocaleString()
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    {collection === 'runs' && (
-                      <TableCell>{readable(row.execution_location ?? '')}</TableCell>
-                    )}
-                  </>
-                )}
-                <TableCell>
-                  <Button
-                    kind="ghost"
-                    size="sm"
-                    renderIcon={ArrowRight}
-                    aria-label={`View ${collection === 'models' ? row.name : row.id}`}
-                    onClick={() => onSelect(row.id)}
-                  >
-                    View
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </TableContainer>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   )
 }

@@ -111,6 +111,7 @@ export default function RecordingsPage() {
         {state.status === 'loading' ? (
           <div role="status" aria-label="Loading recordings">
             <DataTableSkeleton
+              size="xl"
               columnCount={6}
               rowCount={5}
               showHeader={false}
@@ -143,7 +144,7 @@ export default function RecordingsPage() {
             description="Original samples and channel mapping saved to your operator account."
           >
             <div className="table-scroll" role="region" aria-label="Recordings table" tabIndex={0}>
-              <Table size="lg" aria-label="Synced recordings">
+              <Table size="xl" aria-label="Synced recordings">
                 <TableHead>
                   <TableRow>
                     {[
@@ -163,15 +164,20 @@ export default function RecordingsPage() {
                     <TableRow key={row.id}>
                       <TableCell>
                         <span>{row.source_participant_key}</span>
-                        {row.is_original && (
-                          <span className="recording-secondary">
-                            {row.completeness === 'complete'
-                              ? 'Upload complete'
-                              : 'Upload completeness not confirmed'}
+                        <span className="recording-secondary recording-metadata">
+                          <span className="identifier" title={row.id}>
+                            {row.id.slice(0, 8)}
                           </span>
-                        )}
-                        <span className="recording-secondary identifier" title={row.id}>
-                          {row.id.slice(0, 8)}
+                          {row.is_original && (
+                            <>
+                              {' · '}
+                              <span>
+                                {row.completeness === 'complete'
+                                  ? 'Upload complete'
+                                  : 'Upload completeness not confirmed'}
+                              </span>
+                            </>
+                          )}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -195,26 +201,28 @@ export default function RecordingsPage() {
                       </TableCell>
                       <TableCell>{new Date(row.received_at).toLocaleString()}</TableCell>
                       <TableCell>
-                        {row.is_original && (
-                          <Link
-                            className="text-link recording-open"
-                            to={`/recordings/${encodeURIComponent(row.id)}`}
+                        <div className="table-row-actions">
+                          {row.is_original && (
+                            <Link
+                              className="text-link recording-open"
+                              to={`/recordings/${encodeURIComponent(row.id)}`}
+                            >
+                              Open visualization
+                            </Link>
+                          )}
+                          <Button
+                            kind="ghost"
+                            size="sm"
+                            renderIcon={Download}
+                            disabled={
+                              !!downloading || (row.is_original && row.completeness !== 'complete')
+                            }
+                            aria-label={`Download recording ${row.id}`}
+                            onClick={() => void download(row.id, row.is_original)}
                           >
-                            Open visualization
-                          </Link>
-                        )}
-                        <Button
-                          kind="ghost"
-                          size="sm"
-                          renderIcon={Download}
-                          disabled={
-                            !!downloading || (row.is_original && row.completeness !== 'complete')
-                          }
-                          aria-label={`Download recording ${row.id}`}
-                          onClick={() => void download(row.id, row.is_original)}
-                        >
-                          JSON
-                        </Button>
+                            JSON
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -225,6 +233,7 @@ export default function RecordingsPage() {
         )}
         {state.status === 'success' && (state.page.items.length > 0 || offset > 0) && (
           <Pagination
+            size="lg"
             page={page}
             pageSize={PAGE_SIZE}
             pageSizes={[PAGE_SIZE]}

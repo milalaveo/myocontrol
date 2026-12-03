@@ -23979,8 +23979,8 @@
   },
   "servers": [
     {
-      "description": "Same-origin gateway; normally http://127.0.0.1:8000",
-      "url": "/"
+      "description": "Gateway base relative to this document; preserves reverse-proxy prefixes such as /api",
+      "url": "."
     }
   ]
 }

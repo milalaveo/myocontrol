@@ -11,6 +11,8 @@ This is the entry point for the API-documentation assessment. It covers operator
 
 ## Versioned OpenAPI specifications
 
+The gateway documentation uses document-relative schema and server URLs. When a reverse proxy publishes the gateway under `/api`, use `/api/docs`, `/api/redoc` and `/api/openapi.json`; Swagger requests retain the `/api` prefix. Direct local access continues to use `/docs` and `/openapi.json`.
+
 All files use **OpenAPI 3.1.0 JSON** and contain typed models, operation descriptions, sample requests/responses, status/error responses, security schemes and response headers.
 
 | Contract | Stored file | Coverage |

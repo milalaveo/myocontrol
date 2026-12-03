@@ -1,5 +1,6 @@
 import os
 import unittest
+from urllib.parse import urljoin
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -111,7 +112,25 @@ class GatewayTests(unittest.TestCase):
             app
         ) as client:
             response = client.get("/data/openapi.json", auth=("tester", "test-only"))
-            self.assertEqual([{"url": "/data"}], response.json()["servers"])
+            self.assertEqual([{"url": "."}], response.json()["servers"])
+
+    def test_documentation_resolves_schema_and_requests_under_proxy_prefix(self):
+        with patch.dict(os.environ, {"GATEWAY_REQUESTS_PER_MINUTE": "100"}), TestClient(app) as client:
+            for prefix in ("", "/api"):
+                for page in ("docs", "redoc", "data/docs"):
+                    with self.subTest(prefix=prefix, page=page):
+                        auth = ("tester", "test-only") if page.startswith("data/") else None
+                        response = client.get("/" + page, auth=auth)
+                        self.assertEqual(200, response.status_code)
+                        self.assertIn("./openapi.json", response.text)
+                        public_url = "https://example.test" + prefix + "/" + page
+                        expected_base = "https://example.test" + prefix + ("/data/" if page.startswith("data/") else "/")
+                        schema_url = urljoin(public_url, "./openapi.json")
+                        self.assertEqual(expected_base + "openapi.json", schema_url)
+                        if page == "docs":
+                            schema = client.get("/openapi.json").json()
+                            self.assertEqual("3.1.0", schema["openapi"])
+                            self.assertEqual(expected_base, urljoin(schema_url, schema["servers"][0]["url"]))
 
     def test_only_configured_proxy_can_supply_client_address(self):
         transport = AsyncMock()

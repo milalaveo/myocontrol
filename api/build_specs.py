@@ -378,8 +378,8 @@ def public_contract(gateway, services):
     result["info"]["title"] = "MyoControl Gateway API"
     result["servers"] = [
         {
-            "url": "/",
-            "description": "Same-origin gateway; normally http://127.0.0.1:8000",
+            "url": ".",
+            "description": "Gateway base relative to this document; preserves reverse-proxy prefixes such as /api",
         }
     ]
     ml = namespaced(services["ml"], "Ml_")

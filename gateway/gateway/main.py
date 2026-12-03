@@ -15,7 +15,7 @@ import uuid
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
-from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from prometheus_client import Counter, Histogram, make_asgi_app
 from sqlalchemy.exc import SQLAlchemyError
@@ -27,7 +27,7 @@ from .desktop import router as desktop_router
 from .research import router as research_router
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
-app = FastAPI(title="Myocontrol Gateway", version="0.1.0")
+app = FastAPI(title="Myocontrol Gateway", version="0.1.0", docs_url=None, redoc_url=None)
 app.include_router(identity_router)
 app.include_router(desktop_router)
 app.include_router(research_router)
@@ -149,11 +149,21 @@ def live():
     return {"status": "live"}
 
 
+@app.get("/docs", include_in_schema=False)
+def docs():
+    return get_swagger_ui_html(openapi_url="./openapi.json", title="Myocontrol Gateway - Swagger UI")
+
+
+@app.get("/redoc", include_in_schema=False)
+def redoc():
+    return get_redoc_html(openapi_url="./openapi.json", title="Myocontrol Gateway - ReDoc")
+
+
 @app.get("/{service}/docs", include_in_schema=False)
 def service_docs(service: str, username: str = Depends(authenticate)):
     if service not in SERVICES:
         raise HTTPException(status_code=404, detail="Route not found")
-    return get_swagger_ui_html(openapi_url=f"/{service}/openapi.json", title=f"{service} API")
+    return get_swagger_ui_html(openapi_url="./openapi.json", title=f"{service} API")
 
 
 @app.api_route(
@@ -214,7 +224,7 @@ async def proxy(service: str, path: str, request: Request, username: str = Depen
     if path == "openapi.json" and response.is_success:
         try:
             document = response.json()
-            document["servers"] = [{"url": f"/{service}"}]
+            document["servers"] = [{"url": "."}]
             content = json.dumps(document, separators=(",", ":")).encode("utf-8")
         except (ValueError, TypeError, AttributeError) as error:
             raise HTTPException(status_code=502, detail="Invalid service API document") from error

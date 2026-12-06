@@ -5,6 +5,13 @@ on:
   pull_request:
 
 jobs:
+  workflow-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate backend workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -shellcheck= -pyflakes= .github/workflows/database.yml .github/workflows/publish-images.yml
+
   api-documentation:
     runs-on: ubuntu-latest
     steps:

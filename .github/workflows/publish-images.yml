@@ -108,7 +108,6 @@ jobs:
       packages: read
     env:
       GH_TOKEN: ${{ github.token }}
-      DOCKER_CONFIG: ${{ runner.temp }}/myocontrol-docker-auth
       REVISION: ${{ needs.quality-gate.outputs.revision }}
       PUBLIC_URL: ${{ vars.BACKEND_PUBLIC_URL }}
     steps:
@@ -119,7 +118,10 @@ jobs:
       - name: Refuse an obsolete release
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$REVISION"
       - name: Authenticate image pulls
-        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/myocontrol-docker-auth"
+          echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Deploy and verify the checked images
         run: |
           python3 deploy/release.py --revision "$REVISION" \

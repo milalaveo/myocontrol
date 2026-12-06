@@ -11,6 +11,7 @@ __pycache__/
 htmlcov/
 coverage-reports/
 deployment-evidence.json
+public-access-evidence.json
 *.egg-info/
 build/
 dist/

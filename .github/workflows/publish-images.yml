@@ -141,3 +141,39 @@ jobs:
       - name: Remove registry session
         if: always()
         run: docker logout ghcr.io
+
+  public-check:
+    needs: [quality-gate, deploy]
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PUBLIC_URL: ${{ vars.BACKEND_PUBLIC_URL }}
+      REVISION: ${{ needs.quality-gate.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.quality-gate.outputs.revision }}
+          persist-credentials: false
+      - name: Verify the public app from outside the server network
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          import json, os
+          from pathlib import Path
+          from deploy.release import smoke
+          smoke(os.environ['PUBLIC_URL'])
+          report = {'revision': os.environ['REVISION'], 'status': 'succeeded',
+                    'checked_at': datetime.now(timezone.utc).isoformat(),
+                    'vantage_point': 'GitHub-hosted Ubuntu runner',
+                    'checks': ['homepage 200', 'API health 200', 'protected registry 401']}
+          Path('public-access-evidence.json').write_text(json.dumps(report, indent=2) + '\n')
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-public-access-${{ needs.quality-gate.outputs.revision }}
+          path: public-access-evidence.json
+          retention-days: 30

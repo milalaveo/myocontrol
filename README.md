@@ -39,7 +39,7 @@ The following work remains **TBD**:
 
 - A broader real-recording study beyond the existing exploratory Ninapro DB2 S1 LDA pilot.
 - Validation of processing and LDA adaptation on independent measured sessions; generalisation and final study results remain unverified.
-- Deployment of the new workflow and further authorization of legacy development-only domain routes; real Bluetooth/M1 acceptance. The research workflow uses owner-scoped cloud endpoints; legacy domain APIs retain their separate development credentials.
+- Further authorization of legacy development-only domain routes; real Bluetooth/M1 acceptance. The research workflow uses owner-scoped cloud endpoints; legacy domain APIs retain their separate development credentials. Production releases and monitoring follow the [deployment guide](deploy/README.md).
 - Final experimental protocol, deployment configuration and data retention policy.
 
 Participant data, restricted datasets, credentials and generated artifacts must remain outside version control.

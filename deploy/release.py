@@ -146,6 +146,7 @@ def deploy(args, evidence):
     }
     migration = {"services": {"migrate": {
         "image": f"{args.image_prefix}/myocontrol-migrator:{revision}",
+        "command": ["python", "migrate.py", "--schema-only"],
         "environment": migration_environment,
         "volumes": current["services"]["data-protocol"].get("volumes", []),
     }}, "volumes": current.get("volumes", {})}

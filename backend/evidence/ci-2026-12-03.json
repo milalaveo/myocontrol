@@ -1,0 +1,17 @@
+{
+  "source": "https://github.com/milalaveo/myocontrol/actions/runs/47199582935",
+  "commit": "e4bf9a64ac93fc2018cae3698ad62aa080384c3e",
+  "workflow": "Database checks",
+  "conclusion": "success",
+  "coverage_kind": "statement",
+  "coverage_percent_rounded_from_ci_log": {
+    "overall": 88,
+    "backend": 87,
+    "data_protocol": 92,
+    "ml_experiments": 87,
+    "recognition": 83,
+    "gateway": 89
+  },
+  "gate_percent": 80,
+  "note": "Historical baseline extracted from the successful CI log. New source changes require their own successful run; this is not a report for an untested revision."
+}

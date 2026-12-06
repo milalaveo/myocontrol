@@ -14,6 +14,8 @@ Start with the [API documentation index](api/README.md): [Getting Started](api/G
 
 The repository is public/readable for review. Operator access is separate from development HTTP Basic; [the setup guide](api/GETTING_STARTED.md) explains how to create local credentials without sharing passwords. Frontend assessment evidence is in the [frontend README](frontend/README.md).
 
+Backend review: [deployment, CI/CD and demonstration guide](deploy/README.md), [Telegram alerts and monitoring](observability/README.md). Backend CI enforces 80% coverage overall and per component and exports HTML/XML/JSON reports. The release workflow publishes checked commit-tagged images and supports automatic deployment on the configured production runner.
+
 ## Project structure
 
 - `api/` — validated OpenAPI specifications, developer guides and integration tutorials.
@@ -35,7 +37,7 @@ The research workflow connects recordings, frozen datasets, experiment history, 
 
 The following work remains **TBD**:
 
-- Import and validation of real recordings, including Ninapro DB2.
+- A broader real-recording study beyond the existing exploratory Ninapro DB2 S1 LDA pilot.
 - Validation of processing and LDA adaptation on independent measured sessions; generalisation and final study results remain unverified.
 - Deployment of the new workflow and further authorization of legacy development-only domain routes; real Bluetooth/M1 acceptance. The research workflow uses owner-scoped cloud endpoints; legacy domain APIs retain their separate development credentials.
 - Final experimental protocol, deployment configuration and data retention policy.

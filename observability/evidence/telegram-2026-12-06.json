@@ -1,0 +1,18 @@
+{
+  "bot": "myocontrolbot",
+  "alertmanager_version": "0.28.1",
+  "configuration_validation": "amtool check-config passed",
+  "delivery_probe": {
+    "test_id": "5ed9837d999644639ba692d3530c054d",
+    "status": "telegram_delivery_accepted",
+    "human_read_receipt": "not measured"
+  },
+  "monitoring_verification": {
+    "checked_at": "2026-12-06T20:42:12.479024+00:00",
+    "cloud_http_targets": 3,
+    "alertmanager_target": "up",
+    "healthy_rules": 4,
+    "telegram_receiver": "active"
+  },
+  "note": "Read-only metrics/rule verification and a real Alertmanager notification probe. Chat identifiers, credentials and message history are excluded. Application log/trace exporters are verified separately after deployment."
+}

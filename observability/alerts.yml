@@ -15,3 +15,17 @@ groups:
           severity: warning
         annotations:
           summary: "A recognition replay failed"
+      - alert: MyocontrolHighServerErrorRate
+        expr: sum by (service, job) (rate(gateway_requests_total{status=~"5.."}[5m])) / clamp_min(sum by (service, job) (rate(gateway_requests_total[5m])), 0.001) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of gateway requests returned server errors"
+      - alert: MyocontrolNotificationFailures
+        expr: increase(alertmanager_notification_requests_failed_total{integration="telegram"}[10m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Telegram notification delivery failed; inspect Alertmanager connectivity and bot settings"

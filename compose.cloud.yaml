@@ -1,0 +1,93 @@
+# Cloud-only deployment, external PostgreSQL, immutable images. Compose >= 2.24.4.
+# No general fitting, hardware acquisition or legacy training worker on this host.
+name: myocontrol
+
+x-database: &database
+  DB_HOST: ${DB_HOST:?Set the existing PostgreSQL host}
+  DB_PORT: ${DB_PORT:-5432}
+
+services:
+  migrate:
+    extends: {file: compose.yaml, service: migrate}
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}/myocontrol-migrator:${IMAGE_TAG:?Set the full commit SHA}
+    build: !reset null
+    depends_on: !reset {}
+    environment:
+      <<: *database
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
+
+  data-protocol:
+    extends: {file: compose.yaml, service: data-protocol}
+    image: ${IMAGE_PREFIX}/myocontrol-data:${IMAGE_TAG}
+    build: !reset null
+    restart: unless-stopped
+    environment:
+      <<: *database
+      CLOUD_INTERNAL_KEY: ${CLOUD_INTERNAL_KEY:?Set CLOUD_INTERNAL_KEY}
+
+  ml-experiments:
+    extends: {file: compose.yaml, service: ml-experiments}
+    image: ${IMAGE_PREFIX}/myocontrol-experiments:${IMAGE_TAG}
+    build: !reset null
+    restart: unless-stopped
+    environment:
+      <<: *database
+      CLOUD_INTERNAL_KEY: ${CLOUD_INTERNAL_KEY:?Set CLOUD_INTERNAL_KEY}
+
+  gateway:
+    extends: {file: compose.yaml, service: gateway}
+    image: ${IMAGE_PREFIX}/myocontrol-gateway:${IMAGE_TAG}
+    build: !reset null
+    restart: unless-stopped
+    depends_on: !override
+      migrate: {condition: service_completed_successfully}
+      data-protocol: {condition: service_healthy}
+      ml-experiments: {condition: service_healthy}
+    environment:
+      <<: *database
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Set IDENTITY_DB_PASSWORD}
+      CLOUD_INTERNAL_KEY: ${CLOUD_INTERNAL_KEY:?Set CLOUD_INTERNAL_KEY}
+      WEB_SESSION_SECURE: "true"
+      RECOGNITION_SERVICE_URL: ""
+
+  frontend:
+    extends: {file: compose.yaml, service: frontend}
+    image: ${IMAGE_PREFIX}/myocontrol-frontend:${IMAGE_TAG}
+    build: !reset null
+    profiles: !reset []
+    restart: unless-stopped
+    ports: !override
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-3000}:8080"
+    volumes:
+      - ${FRONTEND_NGINX_CONFIG:-./frontend/nginx.conf}:/etc/nginx/conf.d/default.conf:ro
+
+  prometheus:
+    extends: {file: compose.yaml, service: prometheus}
+    restart: unless-stopped
+    volumes:
+      - ./observability/prometheus.cloud.yml:/etc/prometheus/prometheus.yml:ro
+
+  alertmanager:
+    extends: {file: compose.yaml, service: alertmanager}
+    restart: unless-stopped
+
+  grafana:
+    extends: {file: compose.yaml, service: grafana}
+    restart: unless-stopped
+
+  jaeger:
+    extends: {file: compose.yaml, service: jaeger}
+    restart: unless-stopped
+
+  loki:
+    extends: {file: compose.yaml, service: loki}
+    restart: unless-stopped
+
+volumes:
+  signal_data:
+    name: ${SIGNAL_VOLUME_NAME:-myocontrol_signal_data}
+    external: true
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  loki_data:

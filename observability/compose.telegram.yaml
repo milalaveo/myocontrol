@@ -1,0 +1,7 @@
+# Use after compose.yaml (or the cloud deployment file).
+# This directory contains a generated config and token; it must stay outside Git.
+services:
+  alertmanager:
+    volumes:
+      - ${ALERTMANAGER_CONFIG_DIR:?Configure Telegram first}/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ${ALERTMANAGER_CONFIG_DIR:?Configure Telegram first}/bot-token:/run/secrets/telegram_bot_token:ro

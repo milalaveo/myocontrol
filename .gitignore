@@ -9,6 +9,8 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+coverage-reports/
+deployment-evidence.json
 *.egg-info/
 build/
 dist/

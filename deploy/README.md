@@ -1,31 +1,59 @@
-# Cloud Platform and Client Deployment
+# Backend deployment and verification
 
-## Accepted deployment contract
+The cloud platform runs FastAPI gateway, Data & Protocol, ML Experiments and the React portal. PostgreSQL may run on another private host. General source fitting runs on the authenticated workstation worker; acquisition, adaptation and live inference run in Electron. The cloud deployment does not start the legacy `experiment-worker`.
 
-See [ADR-001](../docs/ARCHITECTURE_DECISIONS.md) and the [diagram](../docs/DEPLOYMENT_ARCHITECTURE.md).
+Operator accounts use Argon2id password hashes and opaque scoped sessions stored as SHA-256 digests. The public `/auth/v1` and `/cloud/v1` routes enforce operator ownership. Legacy domain routes use separate development HTTP Basic credentials; they are not the portal authentication mechanism. See [API setup](../api/GETTING_STARTED.md).
 
-| Deliverable | Runs | Distribution |
+## Automatic release
+
+[Database checks](../.github/workflows/database.yml) runs API contract checks, database migrations, unit/integration tests, network acceptance, dependency audits, frontend checks and the Compose/telemetry smoke test. Backend coverage must reach **80% overall and separately for each backend component**. Reports are uploaded as `backend-coverage-<commit>` even when a later gate fails; a report from failing tests is diagnostic, not passing evidence.
+
+[Publish and deploy services](../.github/workflows/publish-images.yml) starts after successful checks on a **push to main in this repository**, or by manual dispatch on main. It verifies successful checks and that the revision is still current, then publishes GHCR images tagged with the full checked commit SHA. Pull-request code does not trigger deployment. Image labels also record the revision and repository.
+
+The deploy job runs on the existing server using a dedicated Linux x64 runner labelled `myocontrol-deploy`, in GitHub Environment `production`. Configure:
+
+| Setting | Location | Value |
 | --- | --- | --- |
-| Cloud platform | Operator authorization, research APIs/web portal, database, model/artifact storage and results/job coordination | Container deployment with TLS, secrets, persistence and tested backups |
-| General-training tooling | LDA/SVM/MLP training and batch research evaluation on a powerful local workstation | Reproducible worker CLI/container, pinned configuration and authenticated cloud API access |
-| Electron client | Local Python/SDK acquisition, calibration/adaptation, live/replay and hand UI | Tested native installers with runtime/dependencies/assets; no user Docker/manual Python setup |
+| `BACKEND_DEPLOY_ENABLED` | Repository Actions variable | `true` after server setup |
+| `BACKEND_PUBLIC_URL` | Repository Actions variable | Public HTTPS portal URL, without `/api` |
+| `production` | GitHub Environment | Permit deployments from main only |
+| `/srv/myocontrol/.env` | Server, protected permissions | Existing DB and service credentials |
+| `/srv/myocontrol/compose.homelab.yaml` | Server, protected permissions | Existing application Compose configuration |
+| `/srv/myocontrol-releases` | Server, protected permissions | Release snapshots and rollback configuration |
 
-General fitting does not run on the cloud server. Provider/sizing remain to be chosen; Mac mini is not a required deployment dependency. Prepared desktop sessions operate during cloud loss under an explicit authorization/cache policy and synchronize later.
+The runner needs Python 3.11+, Git, GitHub CLI, Docker/Compose and permission to manage the application. Keep repository workflow changes reviewed and require approval for outside contributors before running any workflow on this server. Registration tokens and persistent runner credentials stay off Git. Registry access uses the short-lived job token, with its Docker session removed after deployment.
 
-The current Compose still starts `experiment-worker` and development Recognition on the same host. It must be split into deployment-specific profiles/configurations before target deployment. **The existing command below is not a ready cloud-only production command**: running it also starts local-training processes on that host. Electron/remote-worker installers and synchronization are not implemented yet.
+For initial setup, `python deploy/bootstrap_runner.py --repository owner/repository --host root@server --identity /private/key --known-hosts /private/known_hosts` downloads the official runner, verifies its SHA-256, registers it as the dedicated `myocontrol-ci` user and installs its service. The helper uses the maintainer's existing `gh` login for a short-lived registration token. Set the repository's fork workflow approval policy to `all_external_contributors` before enabling a public-repository runner. Docker access is privileged; do not approve unreviewed external workflow code on this runner.
 
-## Current server-development configuration
+`deploy/release.py` preserves existing database addresses, credentials and named signal volumes. It pulls checked images, runs immutable service migrations, activates the application and verifies the public homepage, `/api/health/live` and authentication enforcement. Failed readiness or public checks restore the previous application Compose configuration and restart its images. Database migrations are **not** rolled back automatically; take a verified backup before schema changes that are not backward compatible. No command deletes volumes.
 
-`compose.server.yaml` is an optional TLS reverse proxy for a server that has a public DNS name and reachable ports 80 and 443. It has not been deployed. Confirm server ownership, firewall configuration, institution data rules and the `172.30.246.0/24` Docker subnet before use. The base application is still a research prototype and must not be used for real participant data until access control and data policies are complete.
+Release snapshots contain resolved environment secrets and are stored with protected permissions on the server. `deployment-evidence.json`, uploaded to CI, contains only revision, service names, timing and outcome. The `DEPLOYED_COMMIT` file is written only after success.
 
-The base Compose environment variables are documented in the root README. In addition, set `PUBLIC_HOST` to the server domain and `ACME_EMAIL` to an address for certificate notices. Caddy requests and renews a certificate; the domain must resolve to the server and certificate validation must be possible. With a private-only server, use an institution-approved VPN or certificate setup instead of assuming public ACME access.
+## Reproducible fresh cloud setup
 
-Once the environment and deployment are approved, a manual command is:
+`compose.cloud.yaml` is the repository-owned configuration for an external PostgreSQL host. It requires Docker Compose 2.24.4+ and a pre-created signal volume (or the existing `myocontrol_signal_data`). Supply the private `.env` generated by `scripts/setup_local.py`, and additionally configure `DB_HOST`, `DB_PORT`, `IMAGE_PREFIX=ghcr.io/<owner>` and `IMAGE_TAG=<full checked commit>`. It starts the public platform without local training, hardware or legacy recognition workers. Enable TLS through the site's existing reverse proxy; set secure cookies and expose only the portal/API entry point.
 
-```powershell
-docker compose -f compose.yaml -f compose.server.yaml up -d --build
+```sh
+docker compose --env-file /private/server.env -f compose.cloud.yaml config --quiet
+docker compose --env-file /private/server.env -f compose.cloud.yaml pull
+docker compose --env-file /private/server.env -f compose.cloud.yaml up -d --wait
 ```
 
-The gateway trusts the forwarded client IP only from the Caddy container's fixed address. Other forwarded headers are ignored for rate limiting. The local gateway still uses one configured HTTP Basic account, an in-memory rate limiter and no per-user authorization; these are not sufficient for a production multi-user environment. Monitoring endpoints remain bound to loopback when the observability profile is enabled. Do not expose PostgreSQL, RabbitMQ, Redis, Loki or service containers directly.
+The existing server uses its existing external reverse proxy and database. `compose.server.yaml` and Caddy are an alternative local TLS entry point, not evidence that DNS or certificates have been provisioned. Do not start a second reverse proxy on occupied ports.
 
-**TBD:** exact server address, DNS/firewall and certificate policy, operator accounts and access model, deployment runner, immutable image versions, backups, retention, alert recipient, and a reviewed rollback procedure. The image publication workflow is manual and is not an automatic deployment pipeline.
+## Telegram and monitoring
+
+See [monitoring setup](../observability/README.md) for private Telegram configuration, deployment and a real delivery probe. `compose.monitoring.yaml` adds Prometheus, Alertmanager, Grafana, Loki and Jaeger to the existing application network without restarting the application. Grafana, Prometheus and Jaeger bind to loopback; reach them through an SSH tunnel.
+
+The automatic application release enables OTLP logs/traces for the three cloud HTTP services. Installing monitoring alone does not enable exporters in already-running containers. Synthetic training and queue demonstrations remain in the development Compose; the cloud host is not used for general training.
+
+## Review demonstration
+
+1. Open the public portal and sign in with an operator account. Open Swagger at `/api/docs`; demonstrate a request returning JSON and its `X-Correlation-ID`.
+2. Read Models/Results and show a persisted result with its model ID, fixed input membership and confusion matrix. Sign out and verify a protected registry request returns `401`.
+3. In a **separate local synthetic development stack**, run `python api/tutorial.py --base http://127.0.0.1:8000 synthetic`. Show the resulting database-backed experiment, RabbitMQ publication and idempotent consumer. This does not train in production or establish real-EMG accuracy.
+4. Open Grafana's Myocontrol services dashboard and Loki Explore. Filter logs by the correlation ID; open the corresponding distributed trace in Jaeger. Replay latency excludes acquisition, rendering and physical actuation.
+5. Send the documented Telegram test alert through Alertmanager. Show the firing and resolved messages and the notification success/failure counters. A successful API response is not evidence that a human read the message.
+6. Open a successful CI run. Download the coverage artifact, open `html/index.html`, and show the per-component gate. Show checked SHA-tagged registry images and the successful deployment evidence for the same SHA.
+
+For backup scope and limitations, see [restore instructions](RESTORE.md). Measured signals, secrets and deployment snapshots remain outside version control.

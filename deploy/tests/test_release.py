@@ -41,6 +41,16 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.release_config(config, "ghcr.io/example", SHA, Path("/nginx"))
 
+    def test_api_launchers_use_image_instrumentation_and_worker_commands_are_preserved(self):
+        config = self.config()
+        config["services"]["gateway"].update(command=["uvicorn", "gateway.main:app"], entrypoint=["old-wrapper"])
+        config["services"]["outbox-publisher"] = {"image": "old-ml", "command": ["python", "-m", "ml_experiments.outbox_worker"]}
+        updated, _ = release.release_config(config, "ghcr.io/example", SHA, Path("/nginx"))
+        self.assertNotIn("command", updated["services"]["gateway"])
+        self.assertNotIn("entrypoint", updated["services"]["gateway"])
+        self.assertEqual("false", updated["services"]["gateway"]["environment"]["OTEL_SDK_DISABLED"])
+        self.assertEqual(config["services"]["outbox-publisher"]["command"], updated["services"]["outbox-publisher"]["command"])
+
     def test_failed_public_smoke_restores_exact_previous_configuration(self):
         with tempfile.TemporaryDirectory() as temporary:
             current, candidate = Path(temporary) / "current", Path(temporary) / "candidate"

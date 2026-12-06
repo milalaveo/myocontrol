@@ -62,6 +62,10 @@ def release_config(current, prefix, revision, nginx):
         changed.append(name)
     services["gateway"].setdefault("environment", {})["WEB_SESSION_SECURE"] = "true"
     for name in ("gateway", "data-protocol", "ml-experiments"):
+        # Older server snapshots override CMD with bare uvicorn, bypassing the
+        # image's opentelemetry-instrument launcher even when OTEL is enabled.
+        services[name].pop("command", None)
+        services[name].pop("entrypoint", None)
         services[name].setdefault("environment", {}).update({
             "OTEL_SDK_DISABLED": "false", "OTEL_LOGS_EXPORTER": "otlp",
             "OTEL_TRACES_EXPORTER": "otlp", "OTEL_METRICS_EXPORTER": "none",

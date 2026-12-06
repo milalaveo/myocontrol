@@ -49,6 +49,8 @@ See [monitoring setup](../observability/README.md) for private Telegram configur
 
 The automatic application release enables OTLP logs/traces for the three cloud HTTP services. Installing monitoring alone does not enable exporters in already-running containers. Synthetic training and queue demonstrations remain in the development Compose; the cloud host is not used for general training.
 
+Release configuration removes legacy API `command`/`entrypoint` overrides so the checked image's OpenTelemetry launcher actually runs. Explicit worker commands remain intact. Verify live exporters with `observability/check_cloud_telemetry.py --require-logs --require-traces` inside the gateway container after a read-only request passes through gateway and a domain service.
+
 ## Review demonstration
 
 1. Open the public portal and sign in with an operator account. Open Swagger at `/api/docs`; demonstrate a request returning JSON and its `X-Correlation-ID`.

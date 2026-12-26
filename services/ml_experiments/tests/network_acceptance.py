@@ -17,7 +17,7 @@ import traceback
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[3]
-for directory in (".deps", "local-runtime"):
+for directory in (".deps", "local-runtime", "local-runtime/tests"):
     sys.path.insert(0, str(ROOT / directory))
 
 import httpx
@@ -190,7 +190,10 @@ def main():
                 from myocontrol_runtime.research.worker import WorkstationWorker
 
                 engine = Engine(temporary / "desktop", lambda *_args: None)
-                dataset = engine.prepare_demo()["datasets"][0]
+                from four_channel_support import prepare_fixture
+
+                checkpoint = "isolated four-channel test fixture preparation"
+                dataset = prepare_fixture(engine)["datasets"][0]
                 engine.sync.configure(desktop)
                 checkpoint = (
                     "real demo experiment publication through SyncWorker and gateway"
@@ -239,7 +242,7 @@ def main():
 
                 wait_until(synced_recordings)
                 listing = browser.get("/cloud/v1/recordings/library").json()["items"]
-                assert len(listing) == 3 and all(
+                assert len(listing) == len(dataset["classes"]) == 5 and all(
                     row["completeness"] == "complete"
                     and row["original_recording_status"] == "completed"
                     for row in listing

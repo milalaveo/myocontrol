@@ -5,9 +5,10 @@
 The final working tree passed 103 runtime tests and all 14 desktop Playwright
 scenarios (5.1 minutes). Desktop formatting, TypeScript/Vite, seven updater tests,
 four library tests, seven deployment tests and OpenAPI specification checks passed.
-Data-service tests: 3 passed, 15 require disposable PostgreSQL. ML-service tests:
-11 passed, 17 require disposable PostgreSQL. Database integration is delegated to
-the repository CI, which provisions isolated databases.
+Full integration checks subsequently passed on disposable PostgreSQL 18:
+18 data-service tests and 28 ML-service tests, with no skips. OpenAPI snapshots
+were regenerated using the pinned API dependency environment. CI independently
+provisions isolated databases for the full backend gate.
 
 The new-session scenario was also verified in the Windows executable: two frozen
 models were evaluated on identical test recordings, their hashes remained unchanged,

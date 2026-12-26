@@ -93,9 +93,9 @@ class PublicationTests(unittest.TestCase):
             ).status_code,
             404,
         )
-        self.assertEqual(
-            self.client.get(f"/v1/recordings/{identifier}/signal").status_code, 409
-        )
+        legacy = self.client.get(f"/v1/recordings/{identifier}/signal")
+        self.assertEqual(legacy.status_code, 200)
+        self.assertEqual(legacy.json()["samples"], body["samples"])
         row = self.client.get("/v1/client-recordings", headers=self.headers).json()[
             "items"
         ][0]

@@ -231,7 +231,8 @@ class WorkstationJobsTests(unittest.TestCase):
 
     def test_real_workstation_worker_all_families_and_durable_lost_completion(self):
         from datetime import datetime, timedelta, timezone
-        from myocontrol_runtime.research.demo import generate_repetitions
+        from four_channel_support import generate_repetitions
+        from myocontrol_runtime.gestures import CLASSES
         from myocontrol_runtime.research.worker import WorkstationWorker
         from myocontrol_runtime.sync.client import CloudError
 
@@ -239,7 +240,7 @@ class WorkstationJobsTests(unittest.TestCase):
         for item in generate_repetitions():
             if item["participant_key"] == "demo-source-01" and item["repetition"] == 1:
                 examples["original-" + item["gesture"]] = item
-            if len(examples) == 3:
+            if len(examples) == len(CLASSES):
                 break
         for family in ("lda", "svm", "mlp"):
             self.spec.update(family=family, recording_ids=list(examples))
@@ -312,7 +313,7 @@ class WorkstationJobsTests(unittest.TestCase):
                             side_effect=AssertionError("A retry must not fit again"),
                         ):
                             outcome = worker.once()
-                    self.assertEqual(downloaded.call_count, 3)
+                    self.assertEqual(downloaded.call_count, len(CLASSES))
                 self.assertEqual(outcome["status"], "succeeded")
                 self.assertEqual(outcome["id"], job["id"])
                 self.assertEqual(len(outcome["receipt"]["model_ids"]), 1)

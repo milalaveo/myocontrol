@@ -14,6 +14,9 @@ from pydantic import ValidationError
 
 from ml_experiments.publication_schemas import ResearchPublication, checksum
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "local-runtime" / "tests"))
+from four_channel_support import prepare_fixture
+
 
 def publication_fixture():
     identifier = lambda: str(uuid4())
@@ -455,7 +458,7 @@ class ResearchPublicationIntegrationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             service = ResearchService(Store(directory))
-            dataset = service.prepare_demo()["datasets"][0]
+            dataset = prepare_fixture(service)["datasets"][0]
             for family, condition in (
                 (family, condition)
                 for family in ("lda", "svm", "mlp")
@@ -502,7 +505,7 @@ class ResearchPublicationIntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             store = Store(directory)
             research = ResearchService(store)
-            dataset = research.prepare_demo()["datasets"][0]
+            dataset = prepare_fixture(research)["datasets"][0]
             worker = SyncWorker.__new__(SyncWorker)
             worker.store, worker.research, worker.lock = (
                 store,
@@ -605,7 +608,7 @@ class ResearchPublicationIntegrationTests(unittest.TestCase):
             model = body["models"][0]
             random = np.random.default_rng(7)
             features = np.concatenate(
-                [random.normal(-2, 0.1, (12, 10)), random.normal(2, 0.1, (12, 10))]
+                [random.normal(-2, 0.1, (12, 20)), random.normal(2, 0.1, (12, 20))]
             )
             artifact = fit_method(
                 family,
@@ -696,7 +699,7 @@ class ResearchPublicationIntegrationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             source = ResearchService(Store(Path(directory) / "source"))
-            library = source.prepare_demo()
+            library = prepare_fixture(source)
             destination = Engine(Path(directory) / "destination", lambda *_: None)
             try:
                 for family in ("lda", "svm", "mlp"):

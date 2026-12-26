@@ -3,10 +3,130 @@
   gap: 16px;
   min-width: 0;
 }
+.workflow-help {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: #525252;
+  cursor: help;
+  width: 28px;
+  height: 28px;
+}
+.nav-label--secondary {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
+}
+.workflow-help:focus-visible,
+.model-path-card:focus-visible {
+  outline: 2px solid #0f62fe;
+  outline-offset: 2px;
+}
+.workflow-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.model-paths__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.model-path-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  padding: 20px;
+  border: 1px solid #d6e2f5;
+  background: #fff;
+  color: #161616;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.5;
+}
+.model-path-card strong {
+  font-size: 17px;
+}
+.model-path-card > span:last-child {
+  color: #525252;
+  font-size: 13px;
+}
+.model-path-card:hover:not(:disabled) {
+  background: #edf5ff;
+  border-color: #0f62fe;
+}
+.model-path-card[aria-pressed='true'] {
+  border: 2px solid #0f62fe;
+  background: #edf5ff;
+  padding: 19px;
+}
+.model-path-card:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.model-path-card__eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #0043ce;
+  font-weight: 600;
+}
+.workflow-next {
+  padding: 14px 18px;
+  background: #edf5ff;
+  border-left: 4px solid #0f62fe;
+  line-height: 1.5;
+}
+.workflow-alternatives > summary,
+.workflow-rest > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.workflow-rest {
+  padding: 0 20px 16px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+}
+.workflow-rest section {
+  display: grid;
+  gap: 12px;
+  max-width: 700px;
+}
+.acquisition-toolbar--sticky {
+  position: sticky;
+  top: 48px;
+  z-index: 20;
+  background: #fff;
+  padding: 16px 20px;
+  border-bottom: 1px solid #c6c6c6;
+  box-shadow: 0 4px 12px #0000000a;
+}
+@media (max-width: 1050px) {
+  .acquisition-toolbar--sticky {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .acquisition-toolbar--sticky .actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  .model-paths__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acquisition-toolbar--sticky {
+    position: static;
+  }
+}
 .acquisition-workspace .cds--content-switcher {
   max-width: 600px;
 }
-.acquisition-configuration {
+.acquisition-workspace .acquisition-configuration {
   padding: 0;
 }
 .acquisition-configuration__summary {

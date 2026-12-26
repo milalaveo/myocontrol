@@ -17,6 +17,7 @@ import RecordingWaveform, { type RecordingDetail } from './RecordingWaveform'
 
 type GuidedSession = {
   id: string
+  test_only?: boolean
   status: string
   phase: string
   gesture: string | null
@@ -38,6 +39,7 @@ type GuidedSession = {
   attempt?: number
 }
 type Props = {
+  testOnly?: boolean
   address: string
   participant: string
   channels: number
@@ -50,6 +52,7 @@ type Props = {
 }
 
 export default function GuidedCalibration({
+  testOnly = false,
   address,
   participant,
   channels,
@@ -74,7 +77,15 @@ export default function GuidedCalibration({
     void window.myocontrol
       .request<GuidedSession | null>('guided_calibration_status')
       .then((value) => {
-        if (current) setSession(value)
+        if (current)
+          setSession(
+            value &&
+              !!value.test_only === testOnly &&
+              (!testOnly ||
+                (value.participant_key === participant.trim() && value.status === 'running'))
+              ? value
+              : null,
+          )
       })
       .catch((failure: unknown) => {
         if (current)
@@ -83,7 +94,10 @@ export default function GuidedCalibration({
           )
       })
     const unsubscribe = window.myocontrol.subscribe((event) => {
-      if (event.event === 'calibration') setSession(event.data as GuidedSession)
+      if (event.event === 'calibration') {
+        const next = event.data as GuidedSession
+        if (!!next.test_only === testOnly) setSession(next)
+      }
     })
     return () => {
       current = false
@@ -133,13 +147,14 @@ export default function GuidedCalibration({
     })
   }
   const running = session?.status === 'running'
-  const compatible = [2, 4].includes(channels) && rate === 1000
+  const compatible = channels === 4 && rate === 1000
   return (
     <Tile className="guided-calibration">
-      <h2>Record a guided session</h2>
+      <h2>{testOnly ? 'Record a test session' : 'Record a guided session'}</h2>
       <p className="description">
-        Follow the rest, fist and finger-spread prompts. Calibration repetitions and two separate
-        test repetitions per gesture are saved together. Recording does not adapt a model.
+        {testOnly
+          ? 'Record two test repetitions for each of the five gestures. No calibration or model training.'
+          : 'Follow the five gesture prompts. Calibration and test repetitions are saved separately.'}
       </p>
       {error && (
         <InlineNotification
@@ -237,6 +252,7 @@ export default function GuidedCalibration({
                   participant_key: participant,
                   channels: Array.from({ length: channels }, (_, index) => index),
                   budget: Number(budget),
+                  test_only: testOnly,
                   test_repetitions: 2,
                   duration_seconds: 6,
                   rest_seconds: 3,
@@ -249,21 +265,23 @@ export default function GuidedCalibration({
             })
           }}
         >
-          <Select
-            id="guided-budget"
-            labelText="New calibration repetitions per gesture"
-            value={budget}
-            disabled={disabled}
-            onChange={(event) => setBudget(event.target.value)}
-          >
-            {[1, 2, 3].map((count) => (
-              <SelectItem
-                key={count}
-                value={String(count)}
-                text={`${count} calibration + 2 test repetitions per gesture`}
-              />
-            ))}
-          </Select>
+          {!testOnly && (
+            <Select
+              id="guided-budget"
+              labelText="New calibration repetitions per gesture"
+              value={budget}
+              disabled={disabled}
+              onChange={(event) => setBudget(event.target.value)}
+            >
+              {[1, 2, 3].map((count) => (
+                <SelectItem
+                  key={count}
+                  value={String(count)}
+                  text={`${count} calibration + 2 test repetitions per gesture`}
+                />
+              ))}
+            </Select>
+          )}
           <TextInput
             id="guided-placement"
             labelText="Electrode placement / session note"
@@ -276,14 +294,15 @@ export default function GuidedCalibration({
           />
           {!compatible && (
             <p className="description">
-              Select two or four channels at 1000 Hz above before starting.
+              Use four physical channels at 1000 Hz above before starting.
             </p>
           )}
           <p className="description">
             Participant: {participant.trim() || 'not set'} · {channels} channels · {rate} Hz. Hold
             each pose for six seconds; preparation and rest take three seconds each.
-            {3 * (Number(budget) + 2)} accepted recordings, about{' '}
-            {Math.ceil((3 * (Number(budget) + 2) * 12) / 60)} minutes plus connection time.
+            {5 * ((testOnly ? 0 : Number(budget)) + 2)} accepted recordings, about{' '}
+            {Math.ceil((5 * ((testOnly ? 0 : Number(budget)) + 2) * 12) / 60)} minutes plus
+            connection time.
           </p>
           <Button
             size="sm"
@@ -363,7 +382,7 @@ export default function GuidedCalibration({
               size="sm"
               onClick={() => onComplete(session.dataset_id ?? undefined)}
             >
-              Use saved calibration dataset
+              {testOnly ? 'Use this test session' : 'Use saved calibration dataset'}
             </Button>
           )}
           <Button

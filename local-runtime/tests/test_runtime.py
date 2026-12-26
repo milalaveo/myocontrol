@@ -23,7 +23,7 @@ META = {
     "source_kind": "synthetic",
     "source_name": "test",
     "source_version": "1",
-    "units": "arbitrary",
+    "units": "dataset-native",
 }
 
 
@@ -51,11 +51,9 @@ class RuntimeTests(unittest.TestCase):
         row = self.recording(store, metadata={**META, "channel_map": [2, 5]})
         path = self.directory / "export.json"
         store.export(row["id"], path)
-        metadata, samples = read_signal(path)
-        self.assertEqual(metadata["channel_map"], [2, 5])
-        self.assertEqual(len(samples), 2400)
-        self.assertTrue(all(len(sample) == 2 for sample in samples))
-        self.assertEqual(json.loads(path.read_text())["original_sha256"], row["sha256"])
+        with self.assertRaises(ValueError):
+            read_signal(path)
+        self.assertTrue(path.exists())
 
     def test_store_rejects_discontinuity_and_recovers_interrupted_session(self):
         store = Store(self.directory)
@@ -88,11 +86,9 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_samples(samples, 4)
 
-    def test_import_defaults_to_four_channels(self):
+    def test_import_requires_explicit_four_channel_map(self):
         path = self.directory / "signal.json"
         path.write_text(json.dumps({"sample_rate_hz": 1000, "samples": [[1, 2, 3, 4]]}))
-        self.assertEqual(read_signal(path)[0]["channel_map"], [0, 1, 2, 3])
-        path.write_text(json.dumps({"sample_rate_hz": 1000, "samples": [[1, 2]]}))
         with self.assertRaises(ValueError):
             read_signal(path)
 
@@ -101,6 +97,7 @@ class RuntimeTests(unittest.TestCase):
         config = {
             "version": f"time-domain-{channels}ch-v1",
             "channels": channels,
+            "channel_map": list(range(channels)),
             "order": "channel-major",
             "features": [
                 "mav",
@@ -130,12 +127,12 @@ class RuntimeTests(unittest.TestCase):
         return path
 
     def test_declared_input_units_are_enforced_for_every_source_kind(self):
-        path = self.model(channels=2)
+        path = self.model(channels=4)
         body = json.loads(path.read_text())
-        body["feature_config"].update(units="ADC counts", channel_map=[0, 1])
+        body["feature_config"].update(units="ADC counts", channel_map=[0, 1, 2, 3])
         model = Classifier.from_bytes(json.dumps(body).encode(), "adc-model.json")
         for kind in ("synthetic", "dataset", "device"):
-            metadata = {**META, "source_kind": kind, "channel_map": [0, 1]}
+            metadata = {**META, "source_kind": kind, "channel_map": [0, 1, 2, 3]}
             with self.subTest(source_kind=kind):
                 with self.assertRaisesRegex(ValueError, "units"):
                     model.prepare(metadata)
@@ -223,7 +220,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(classifier.feed([[0] * 4] * 199), [])
         self.assertEqual(classifier.feed([[0] * 4])[0]["command"], "neutral")
         self.assertEqual(classifier.feed([[0] * 4] * 100)[0]["start_sample"], 100)
-        with self.assertRaisesRegex(ValueError, "mapping"):
+        with self.assertRaises(ValueError):
             classifier.prepare({**META, "source_kind": "device"})
         with self.assertRaises(ValueError):
             classifier.prepare({**META, "channel_map": [0, 1]})
@@ -239,57 +236,28 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             extract_features(four_channel, channels=2)
 
-    def test_two_channel_inference_mapping_and_saved_model(self):
+    def test_two_channel_inference_is_rejected_without_losing_archive(self):
         path = self.model(channels=2)
-        body = json.loads(path.read_text(encoding="utf-8"))
-        body["feature_config"].update(channel_map=[0, 1], units="adc_counts")
-        body["coefficients"] = [[1] + [0] * 9]
-        body["intercepts"] = [-1]
-        path.write_text(json.dumps(body), encoding="utf-8")
-        metadata = {
-            **META,
-            "channel_map": [0, 1],
-            "source_kind": "device",
-            "units": "adc_counts",
-        }
+        before = path.read_bytes()
         engine = Engine(self.directory, lambda *_: None)
         try:
-            engine.load_model(path)
+            with self.assertRaises(ValueError):
+                engine.load_model(path)
+            self.assertIsNone(engine.classifier)
+            self.assertEqual(path.read_bytes(), before)
         finally:
             engine.close()
-        path.unlink()
-        restored = Engine(self.directory, lambda *_: None)
-        try:
-            model = restored.classifier
-            self.assertEqual(model.summary()["channels"], 2)
-            model.prepare(metadata)
-            self.assertEqual(model.feed([[2, 0]] * 200)[0]["gesture"], "rest")
-            model.prepare(metadata)
-            self.assertEqual(model.feed([[0, 0]] * 200)[0]["gesture"], "fist")
-            for mismatch in (
-                {**metadata, "channel_map": [1, 0]},
-                {**metadata, "channel_map": [2, 3]},
-                {**metadata, "units": "mV"},
-                {**metadata, "sample_rate_hz": 100},
-                {**metadata, "channel_map": [0, 1, 2, 3]},
-            ):
-                with self.assertRaises(ValueError):
-                    model.prepare(mismatch)
-            restored.clear_model()
-            self.assertIsNone(restored.model_selection.restore())
-        finally:
-            restored.close()
 
     def test_model_contract_does_not_allow_relabelling_four_as_two_channels(self):
         path = self.model()
         original = json.loads(path.read_text(encoding="utf-8"))
         original["feature_config"]["channels"] = 2
         path.write_text(json.dumps(original), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "feature contract"):
+        with self.assertRaises(ValueError):
             Classifier(path)
         original["feature_config"]["version"] = "time-domain-2ch-v1"
         path.write_text(json.dumps(original), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "10 features"):
+        with self.assertRaises(ValueError):
             Classifier(path)
 
     def test_invalid_model_channel_mapping_is_rejected(self):
@@ -298,7 +266,7 @@ class RuntimeTests(unittest.TestCase):
         for mapping in ([0, 0], [0], [0, 12], [True, 1]):
             body["feature_config"]["channel_map"] = mapping
             path.write_text(json.dumps(body), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "channel mapping"):
+            with self.assertRaises(ValueError):
                 Classifier(path)
 
     def test_normalized_features_remove_dc_and_common_scale_not_channel_ratio(self):
@@ -317,14 +285,23 @@ class RuntimeTests(unittest.TestCase):
             extract_features(samples, channels=2, preprocessing="unknown")
 
     def test_experimental_model_uses_declared_input_units_and_warning(self):
-        path = self.model(channels=2)
+        path = self.model(channels=4)
         body = json.loads(path.read_text(encoding="utf-8"))
+        body["classes"] = [
+            "rest",
+            "fist",
+            "finger_spread",
+            "wrist_flexion",
+            "wrist_extension",
+        ]
+        body["coefficients"] = [[0] * 20 for _ in range(5)]
+        body["intercepts"] = [1, 0, 0, 0, 0]
         body["experimental"] = True
         body["feature_config"].update(
-            version="time-domain-2ch-dc-common-rms-v1",
+            version="time-domain-4ch-dc-common-rms-v1",
             preprocessing=NORMALIZED_PREPROCESSING,
             normalization_floor=1e-12,
-            channel_map=[0, 1],
+            channel_map=[0, 1, 2, 3],
             units="window-normalized",
             input_units=["ADC counts", "dataset-native"],
         )
@@ -332,7 +309,7 @@ class RuntimeTests(unittest.TestCase):
         engine = Engine(self.directory, lambda *_: None)
         metadata = {
             **META,
-            "channel_map": [0, 1],
+            "channel_map": [0, 1, 2, 3],
             "source_kind": "device",
             "units": "ADC counts",
         }
@@ -344,7 +321,13 @@ class RuntimeTests(unittest.TestCase):
             self.assertIn("Experimental", message)
             self.assertTrue(engine.classifier.summary()["experimental"])
             self.assertEqual(
-                engine.classifier.feed([[514, 508]] * 200)[0]["command"], "neutral"
+                engine.classifier.feed(
+                    [
+                        [514 + i % 3, 508 + i % 5, 510 + i % 7, 512 + i % 11]
+                        for i in range(200)
+                    ]
+                )[0]["command"],
+                "neutral",
             )
             engine.classifier.prepare(
                 {**metadata, "source_kind": "dataset", "units": "dataset-native"}
@@ -406,7 +389,10 @@ class RuntimeTests(unittest.TestCase):
         class SDK:
             def __init__(self, address, timeout):
                 self.started = False
-                self.rows = [[15, 0, 0, 0, 0, 10, 20], [0, 0, 0, 0, 0, 11, 21]]
+                self.rows = [
+                    [15, 0, 0, 0, 0, 10, 20, 30, 40],
+                    [0, 0, 0, 0, 0, 11, 21, 31, 41],
+                ]
 
             def start(self, rate, channels):
                 self.started = True
@@ -420,10 +406,12 @@ class RuntimeTests(unittest.TestCase):
             def close(self):
                 pass
 
-        source = BitalinoSource("COM5", 1000, [3, 1], SDK)
+        source = BitalinoSource("COM5", 1000, [0, 1, 2, 3], SDK)
         source.open()
-        self.assertEqual(source.channels, [1, 3])
-        self.assertEqual(source.read(), [[10.0, 20.0], [11.0, 21.0]])
+        self.assertEqual(source.channels, [0, 1, 2, 3])
+        self.assertEqual(
+            source.read(), [[10.0, 20.0, 30.0, 40.0], [11.0, 21.0, 31.0, 41.0]]
+        )
         with self.assertRaisesRegex(ValueError, "discontinuity"):
             source.read()
         source.close()

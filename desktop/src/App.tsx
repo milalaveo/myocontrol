@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import {
   Button,
   Form,
@@ -42,8 +42,11 @@ const message = (error: unknown) =>
 
 export default function App() {
   const [page, setPage] = useState('Acquisition')
+  const pageTitle =
+    page === 'Acquisition' ? 'Control' : page === 'Personalisation' ? 'Train a model' : page
+  const [learningPath, setLearningPath] = useState<'target_only' | 'personalised'>('personalised')
   const [experimentDatasetId, setExperimentDatasetId] = useState('')
-  const [acquisitionMode, setAcquisitionMode] = useState<'record' | 'recognition'>('record')
+  const [acquisitionMode, setAcquisitionMode] = useState<'record' | 'recognition'>('recognition')
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 })
   }, [page, acquisitionMode])
@@ -159,19 +162,28 @@ export default function App() {
           const name = label as string
           const Symbol = Icon as typeof Cloud
           return (
-            <button
-              className={
-                page === name || (page === 'Replay' && name === 'Recordings') ? 'selected' : ''
-              }
-              key={name}
-              onClick={() => setPage(name)}
-              aria-current={
-                page === name || (page === 'Replay' && name === 'Recordings') ? 'page' : undefined
-              }
-            >
-              <Symbol size={20} />
-              {name}
-            </button>
+            <Fragment key={name}>
+              {name === 'Experiments' && (
+                <p className="nav-label nav-label--secondary">RESEARCH &amp; LIBRARY</p>
+              )}
+              <button
+                className={
+                  page === name || (page === 'Replay' && name === 'Recordings') ? 'selected' : ''
+                }
+                key={name}
+                onClick={() => setPage(name)}
+                aria-current={
+                  page === name || (page === 'Replay' && name === 'Recordings') ? 'page' : undefined
+                }
+              >
+                <Symbol size={20} />
+                {name === 'Acquisition'
+                  ? 'Control'
+                  : name === 'Personalisation'
+                    ? 'Train a model'
+                    : name}
+              </button>
+            </Fragment>
           )
         })}
         <div className="nav-footer">
@@ -185,8 +197,8 @@ export default function App() {
       <main>
         <div className="page-heading">
           <div>
-            <p className="eyebrow">MyoControl / {page}</p>
-            <h1>{page}</h1>
+            <p className="eyebrow">MyoControl / {pageTitle}</p>
+            <h1>{pageTitle}</h1>
           </div>
           <Tag type={active ? 'blue' : 'gray'}>{status?.state ?? 'offline'}</Tag>
         </div>
@@ -210,6 +222,8 @@ export default function App() {
         {busy && <InlineLoading description="Processing…" />}
         {['Experiments', 'Models', 'Results'].includes(page) && (
           <ResearchWorkspace
+            status={status}
+            inspectionOpen={!!inspecting}
             page={page as ResearchPage}
             initialDatasetId={experimentDatasetId}
             disabled={active || busy || !status}
@@ -250,10 +264,22 @@ export default function App() {
             onAction={act}
             onChooseModel={() => setChoosingModel(true)}
             onOpenRecordings={() => setPage('Recordings')}
+            onLearn={(path) => {
+              setLearningPath(path)
+              setPage('Personalisation')
+            }}
           />
         )}
         {page === 'Personalisation' && (
           <PersonalisationWorkspace
+            status={status}
+            path={learningPath}
+            onPathChange={setLearningPath}
+            onReadyModel={() => {
+              setAcquisitionMode('recognition')
+              setPage('Acquisition')
+              setChoosingModel(true)
+            }}
             address={address}
             onAddressChange={setAddress}
             participant={participant}
@@ -288,13 +314,7 @@ export default function App() {
               >
                 Import signal JSON
               </Button>
-              <Button
-                kind="tertiary"
-                disabled={active || busy}
-                onClick={() => void act(() => window.myocontrol.importDemo())}
-              >
-                Import demo recording
-              </Button>
+
               <Button
                 kind="ghost"
                 disabled={active || busy || !status}
@@ -492,7 +512,7 @@ export default function App() {
                     <p className="empty">
                       {library.items.length
                         ? 'No recordings match these filters.'
-                        : 'No recordings yet. Capture a signal or import the synthetic demo.'}
+                        : 'No recordings yet. Capture a signal or import a compatible four-channel recording.'}
                     </p>
                   )}
                 </div>

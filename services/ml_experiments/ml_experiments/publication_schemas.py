@@ -135,7 +135,9 @@ class ModelDocument(Document):
             raise ValueError("Model requires unique class codes including rest")
         if (
             not isinstance(config, dict)
-            or config.get("channels") not in (2, 4)
+            or config.get("channels") != 4
+            or config.get("channel_map") != [0, 1, 2, 3]
+            or config.get("sample_rate_hz") != 1000
             or self.feature_contract != config
         ):
             raise ValueError("Model feature contract does not match artifact")

@@ -34,24 +34,31 @@ test('ready-made and saved models work without importing files or creating demo 
       ),
     )
     expect(catalog.items.map((item) => item.id)).toEqual(
-      expect.arrayContaining(['builtin-lda', 'builtin-svm', 'builtin-mlp']),
+      expect.arrayContaining(['db2-td-lda-4ch', 'db2-linear-svm-4ch', 'db2-mlp-4ch']),
     )
     await page.getByRole('tab', { name: 'Live recognition', exact: true }).click()
-    for (const family of ['lda', 'svm', 'mlp']) {
+    for (const family of ['td-lda', 'linear-svm', 'mlp']) {
       await page.getByRole('button', { name: 'Choose model', exact: true }).click()
       const picker = page.getByRole('dialog')
       await expect(picker.getByRole('tab', { name: 'Ready-made', exact: true })).toBeVisible()
-      await picker.getByLabel('Ready-made model', { exact: true }).selectOption(`builtin-${family}`)
-      await expect(picker.getByText('Synthetic demo', { exact: true })).toBeVisible()
+      await picker.getByLabel('Ready-made model', { exact: true }).selectOption(`db2-${family}-4ch`)
+      await expect(picker).toContainText('NinaPro DB2')
       await picker.getByRole('button', { name: 'Use selected model', exact: true }).click()
       await expect(picker).not.toBeVisible()
-      await expect(page.getByLabel('Channels', { exact: true })).toHaveValue('2')
+      await expect(page.getByLabel('Channels', { exact: true })).toHaveCount(0)
       const state = await page.evaluate(() =>
         window.myocontrol.request<import('../src/types').Status>('status'),
       )
       expect(state.model?.name).toBe(
-        catalog.items.find((model) => model.id === `builtin-${family}`)!.name,
+        catalog.items.find((model) => model.id === `db2-${family}-4ch`)!.name,
       )
+      expect(state.model?.classes).toEqual([
+        'rest',
+        'fist',
+        'finger_spread',
+        'wrist_flexion',
+        'wrist_extension',
+      ])
       const recordings = await page.evaluate(() =>
         window.myocontrol.request<{ items: unknown[] }>('recordings'),
       )
@@ -95,7 +102,7 @@ test('ready-made and saved models work without importing files or creating demo 
       await expect(picker).toContainText('DB2')
       await picker.getByRole('button', { name: 'Use selected model', exact: true }).click()
       await expect(picker).not.toBeVisible()
-      await expect(page.getByLabel('Channels', { exact: true })).toHaveValue('4')
+      await expect(page.getByLabel('Channels', { exact: true })).toHaveCount(0)
     }
     const selected = await page.evaluate(() =>
       window.myocontrol.request<import('../src/types').Status>('status'),

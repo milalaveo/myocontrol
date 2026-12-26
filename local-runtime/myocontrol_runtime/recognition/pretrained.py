@@ -11,7 +11,7 @@ from .classifier import Classifier
 from ..signals import canonical
 from ..research.demo import checksum
 
-MAX_MODEL_BYTES = 8 * 1024 * 1024
+MAX_MODEL_BYTES = 8_000_000
 MAX_CATALOG_BYTES = 256 * 1024
 
 
@@ -24,11 +24,7 @@ def _read_bounded(path, limit):
 
 
 def builtin_packages():
-    from ..research.bundled_source import BUNDLED_SOURCE_JSON
-    from ..research.bundled_methods import BUNDLED_METHODS_JSON
-
-    packages = [json.loads(BUNDLED_SOURCE_JSON), *json.loads(BUNDLED_METHODS_JSON)]
-    return {"builtin-" + package["model"]["family"]: package for package in packages}
+    return {}
 
 
 def _metadata(
@@ -48,6 +44,8 @@ def _metadata(
         "classes": classifier.classes,
         "units": config.get("units"),
         "adaptation_supported": adaptation_supported,
+        "requires_rest": classifier.requires_rest,
+        "validation_status": "Experimental; independent BITalino validation pending",
     }
 
 
@@ -55,6 +53,7 @@ class PretrainedCatalog:
     def __init__(self, directory=None):
         # This directory comes from the native launcher, never from renderer requests.
         self.directory = Path(directory).resolve() if directory is not None else None
+        self.warnings = []
 
     def _builtins(self):
         entries = []
@@ -98,77 +97,102 @@ class PretrainedCatalog:
             raise ValueError("Unsupported optional pretrained catalog")
         entries, seen = [], set()
         for entry in catalog["models"]:
-            expected = {
-                "id",
-                "name",
-                "file",
-                "sha256",
-                "source_kind",
-                "description",
-                "scope",
-            }
-            if not isinstance(entry, dict) or set(entry) != expected:
-                raise ValueError("Invalid optional pretrained entry")
-            identifier = entry["id"]
-            if (
-                not isinstance(identifier, str)
-                or re.fullmatch(r"[a-z][a-z0-9-]{0,79}", identifier) is None
-                or identifier.startswith("builtin-")
-                or identifier == "catalog"
-                or identifier in seen
-            ):
-                raise ValueError("Invalid or reserved pretrained model identity")
-            seen.add(identifier)
-            if (
-                entry["file"] != identifier + ".json"
-                or not isinstance(entry["sha256"], str)
-                or re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) is None
-            ):
-                raise ValueError("Invalid pretrained filename or checksum")
-            for key, limit in (("name", 255), ("description", 1000), ("scope", 1000)):
-                if not isinstance(entry[key], str) or not 1 <= len(entry[key]) <= limit:
-                    raise ValueError("Invalid pretrained catalog description")
-            if entry["source_kind"] not in {"dataset", "synthetic", "device"}:
-                raise ValueError("Invalid pretrained source kind")
-            path = self.directory / entry["file"]
-            if (
-                path.resolve().parent != self.directory
-                or not path.is_file()
-                or path.stat().st_size > MAX_MODEL_BYTES
-            ):
-                raise ValueError("Optional pretrained model path or size is invalid")
-            payload = _read_bounded(path, MAX_MODEL_BYTES)
-            if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
-                raise ValueError("Optional pretrained model checksum mismatch")
-            classifier = Classifier.from_bytes(payload, entry["name"])
-            entries.append(
-                (
-                    _metadata(
-                        identifier,
-                        entry["name"],
-                        classifier,
-                        entry["source_kind"],
-                        entry["description"],
-                        entry["scope"],
-                        False,
-                    ),
-                    path,
-                    payload,
+            try:
+                expected = {
+                    "id",
+                    "name",
+                    "file",
+                    "sha256",
+                    "source_kind",
+                    "description",
+                    "scope",
+                }
+                if not isinstance(entry, dict) or set(entry) != expected:
+                    raise ValueError("Invalid optional pretrained entry")
+                identifier = entry["id"]
+                if (
+                    not isinstance(identifier, str)
+                    or re.fullmatch(r"[a-z][a-z0-9-]{0,79}", identifier) is None
+                    or identifier.startswith("builtin-")
+                    or identifier == "catalog"
+                    or identifier in seen
+                ):
+                    raise ValueError("Invalid or reserved pretrained model identity")
+                seen.add(identifier)
+                if (
+                    entry["file"] != identifier + ".json"
+                    or not isinstance(entry["sha256"], str)
+                    or re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) is None
+                ):
+                    raise ValueError("Invalid pretrained filename or checksum")
+                for key, limit in (
+                    ("name", 255),
+                    ("description", 1000),
+                    ("scope", 1000),
+                ):
+                    if (
+                        not isinstance(entry[key], str)
+                        or not 1 <= len(entry[key]) <= limit
+                    ):
+                        raise ValueError("Invalid pretrained catalog description")
+                if entry["source_kind"] not in {"dataset", "synthetic", "device"}:
+                    raise ValueError("Invalid pretrained source kind")
+                path = self.directory / entry["file"]
+                if (
+                    path.resolve().parent != self.directory
+                    or not path.is_file()
+                    or path.stat().st_size > MAX_MODEL_BYTES
+                ):
+                    raise ValueError(
+                        "Optional pretrained model path or size is invalid"
+                    )
+                payload = _read_bounded(path, MAX_MODEL_BYTES)
+                if hashlib.sha256(payload).hexdigest() != entry["sha256"]:
+                    raise ValueError("Optional pretrained model checksum mismatch")
+                document = json.loads(payload)
+                package = document.get("format") == "myocontrol-source-package-v1"
+                if not package:
+                    raise ValueError(
+                        "Ready-made requires a complete trained source package"
+                    )
+                from ..research.extensions import register_package_bytes
+
+                register_package_bytes(None, payload)
+                artifact = document["model"]["artifact"]
+                classifier = Classifier.from_bytes(
+                    canonical(artifact).encode(), entry["name"]
                 )
-            )
+                entries.append(
+                    (
+                        _metadata(
+                            identifier,
+                            entry["name"],
+                            classifier,
+                            entry["source_kind"],
+                            entry["description"],
+                            entry["scope"],
+                            package,
+                        ),
+                        path,
+                        payload,
+                    )
+                )
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                self.warnings.append("Optional model unavailable: " + str(error)[:200])
         return entries
 
     def list(self):
+        self.warnings = []
         items = self._builtins()
         warnings = []
         try:
             items.extend(metadata for metadata, _, _ in self._external())
         except (OSError, ValueError, TypeError, KeyError) as error:
-            # An optional asset failure must not hide the three built-in choices.
+            # An optional asset failure must not hide other valid packages.
             warnings.append(
                 "Optional pretrained models unavailable: " + str(error)[:200]
             )
-        return {"items": items, "warnings": warnings}
+        return {"items": items, "warnings": warnings + self.warnings}
 
     def select(self, service, identifier):
         if not isinstance(identifier, str) or len(identifier) > 80:
@@ -205,22 +229,13 @@ class PretrainedCatalog:
             return service.model_path(model["id"]), model["name"]
         for metadata, _, payload in self._external():
             if metadata["id"] == identifier:
-                # Copy exactly the validated bytes, never reopen a mutable asset path.
-                directory = service.store.directory / "models"
-                directory.mkdir(exist_ok=True)
-                destination = directory / (
-                    "pretrained-" + hashlib.sha256(payload).hexdigest() + ".json"
+                document = json.loads(payload)
+                if document.get("format") == "myocontrol-source-package-v1":
+                    from ..research.extensions import register_package_bytes
+
+                    model = register_package_bytes(service, payload)
+                    return service.model_path(model["id"]), model["name"]
+                raise ValueError(
+                    "Ready-made models require a complete trained source package"
                 )
-                descriptor, temporary = tempfile.mkstemp(
-                    prefix=".pretrained-", dir=directory
-                )
-                try:
-                    with os.fdopen(descriptor, "wb") as output:
-                        output.write(payload)
-                        output.flush()
-                        os.fsync(output.fileno())
-                    os.replace(temporary, destination)
-                finally:
-                    Path(temporary).unlink(missing_ok=True)
-                return destination, metadata["name"]
         raise ValueError("Choose a listed pretrained model")

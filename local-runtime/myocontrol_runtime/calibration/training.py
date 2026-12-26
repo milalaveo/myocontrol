@@ -15,7 +15,8 @@ from ..processing.features import FEATURES, CENTERED_PREPROCESSING, extract_feat
 from ..recognition.classifier import Classifier
 from ..signals import signal_digest
 
-CLASSES = ["rest", "fist", "finger_spread"]
+from ..gestures import CLASSES
+
 TRIM_SECONDS = 1
 SHRINKAGE = 0.1
 
@@ -72,11 +73,14 @@ def train_personal(store, recording_ids):
     recordings = [store.require_saved(identifier) for identifier in recording_ids]
     first = recordings[0]
     metadata = first["metadata"]
+    from ..four_channel import require_four_channel
+
+    require_four_channel(metadata)
     channels = len(metadata["channel_map"])
     rate = metadata["sample_rate_hz"]
-    if channels not in {2, 4} or rate != 1000 or metadata["units"] != "ADC counts":
+    if channels != 4 or rate != 1000 or metadata["units"] != "ADC counts":
         raise ValueError(
-            "Personal calibration requires 2 or 4 BITalino channels at 1000 Hz in ADC counts"
+            "Personal calibration requires 4 BITalino channels at 1000 Hz in ADC counts"
         )
     by_class = {code: [] for code in CLASSES}
     hashes = set()
@@ -96,7 +100,7 @@ def train_personal(store, recording_ids):
             or metadata["source_name"] != "BITalino"
         ):
             raise ValueError(
-                "Use completed BITalino calibration repetitions labelled rest, fist or finger_spread"
+                "Use completed BITalino calibration repetitions labelled rest, fist, finger_spread, wrist_flexion or wrist_extension"
             )
         if not 4 * rate <= row["sample_count"] <= 30 * rate:
             raise ValueError(
@@ -141,7 +145,7 @@ def train_personal(store, recording_ids):
         by_class[row["gesture"]].append((row, features))
     if any(not 5 <= len(rows) <= 20 for rows in by_class.values()):
         raise ValueError(
-            "Select at least 5 and at most 20 repetitions for EACH of rest, fist and finger_spread"
+            "Select at least 5 and at most 20 repetitions for EACH of rest, fist, finger_spread, wrist_flexion and wrist_extension"
         )
     splits = {"train": [], "test": []}
     for rows in by_class.values():
@@ -170,7 +174,7 @@ def train_personal(store, recording_ids):
     weights, intercepts = fit_lda(train_x[chosen], train_y[chosen])
     predicted = np.argmax(test_x @ weights.T + intercepts, axis=1)
     truth = np.array([CLASSES.index(code) for code in test_y])
-    confusion = np.zeros((3, 3), dtype=int)
+    confusion = np.zeros((len(CLASSES), len(CLASSES)), dtype=int)
     np.add.at(confusion, (truth, predicted), 1)
     recall = np.diag(confusion) / confusion.sum(axis=1)
     assessment = {

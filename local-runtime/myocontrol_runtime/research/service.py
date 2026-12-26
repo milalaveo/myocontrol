@@ -12,13 +12,8 @@ from ..calibration.training import atomic_json
 from ..recognition.classifier import Classifier
 from ..signals import canonical, signal_digest
 from ..storage.store import now
-from .demo import (
-    DEMO_CREATED_AT,
-    checksum,
-    demo_dataset,
-    generate_repetitions,
-    stable_id,
-)
+from .demo import checksum, stable_id
+
 from .lda import (
     CLASSES,
     SOFTWARE_VERSION,
@@ -57,139 +52,19 @@ class ResearchService:
                 artifact.get("source_statistics")
                 or artifact.get("source_pool")
                 or artifact.get("replay_pool")
+                or (
+                    artifact.get("variant")
+                    in {"rest-gated-lda-4ch-v1", "rest-gated-lda-4ch-v2-5class"}
+                    and all(
+                        c.get("source_statistics")
+                        for c in artifact.get("components", {}).values()
+                    )
+                )
             )
         )
 
     def prepare_demo(self):
-        from .bundled_source import BUNDLED_SOURCE_JSON
-
-        package = json.loads(BUNDLED_SOURCE_JSON)
-        repetitions = list(generate_repetitions())
-        dataset = demo_dataset(repetitions)
-        if (
-            dataset != package["dataset"]
-            or checksum(package["model"]["artifact"]) != package["model"]["sha256"]
-        ):
-            raise ValueError("Bundled demo package integrity check failed")
-        for row in repetitions:
-            try:
-                existing = self.store.get(row["id"])
-            except ValueError:
-                existing = None
-            if existing:
-                if existing["status"] != "completed":
-                    prefix = [
-                        sample
-                        for chunk in self.store.chunks(row["id"])
-                        for sample in chunk
-                    ]
-                    if (
-                        existing["metadata"] != row["metadata"]
-                        or existing["participant_key"] != row["participant_key"]
-                        or prefix != row["samples"][: len(prefix)]
-                        or len(prefix) > len(row["samples"])
-                    ):
-                        raise ValueError(
-                            "A partial demo recording conflicts with its reproducible source"
-                        )
-                    with self.store.connect() as connection:
-                        connection.execute(
-                            "UPDATE recordings SET status='recording',ended_at=NULL,sha256=NULL,reason=NULL WHERE id=?",
-                            (row["id"],),
-                        )
-                    for start in range(len(prefix), len(row["samples"]), 1000):
-                        self.store.append(
-                            row["id"], start, row["samples"][start : start + 1000]
-                        )
-                    self.store.finish(
-                        row["id"], "completed", "Recovered synthetic research demo"
-                    )
-                elif existing["sha256"] != row["sha256"]:
-                    raise ValueError(
-                        "A demo recording conflicts with an existing local identity"
-                    )
-            else:
-                with self.store.connect() as connection:
-                    connection.execute(
-                        "INSERT INTO recordings(id,metadata,participant_key,purpose,gesture,created_at,status) VALUES (?,?,?,?,?,?,'recording')",
-                        (
-                            row["id"],
-                            canonical(row["metadata"]),
-                            row["participant_key"],
-                            "calibration",
-                            row["gesture"],
-                            DEMO_CREATED_AT,
-                        ),
-                    )
-                for start in range(0, len(row["samples"]), 1000):
-                    self.store.append(
-                        row["id"], start, row["samples"][start : start + 1000]
-                    )
-                self.store.finish(row["id"], "completed", "Synthetic research demo")
-            annotation = {
-                "id": row["id"],
-                "session_id": stable_id("demo-session:" + row["participant_key"]),
-                "segments": [
-                    {
-                        "gesture": row["gesture"],
-                        "start_sample": 0,
-                        "end_sample": len(row["samples"]),
-                        "repetition": row["repetition"],
-                        "role": row["role"],
-                    }
-                ],
-            }
-            try:
-                previous_annotation = self.registry.get("annotations", row["id"])
-            except ValueError:
-                previous_annotation = None
-            upgrade_session = (
-                previous_annotation is not None
-                and "session_id" not in previous_annotation
-                and previous_annotation["segments"] == annotation["segments"]
-            )
-            self.registry.put("annotations", annotation, replace=upgrade_session)
-        for participant in sorted({row["participant_key"] for row in repetitions}):
-            rows = [row for row in repetitions if row["participant_key"] == participant]
-            self.registry.put(
-                "sessions",
-                {
-                    "id": stable_id("demo-session:" + participant),
-                    "name": "Synthetic demo · " + participant,
-                    "participant_key": participant,
-                    "source_kind": "synthetic",
-                    "status": "completed",
-                    "phase": "completed",
-                    "recording_ids": [row["id"] for row in rows],
-                    "calibration_recording_ids": [
-                        row["id"] for row in rows if row["role"] == "calibration"
-                    ],
-                    "test_recording_ids": [
-                        row["id"] for row in rows if row["role"] == "test"
-                    ],
-                    "source_recording_ids": [
-                        row["id"] for row in rows if row["role"] == "source_train"
-                    ],
-                    "created_at": DEMO_CREATED_AT,
-                    "completed_at": DEMO_CREATED_AT,
-                    "protocol_version": "synthetic-research-v1",
-                    "message": "Synthetic engineering session; no hardware was used",
-                },
-            )
-        self.registry.put("datasets", dataset)
-        self._save_model(package["model"])
-        self.registry.put("runs", package["run"])
-        from .bundled_methods import BUNDLED_METHODS_JSON
-
-        for body in json.loads(BUNDLED_METHODS_JSON):
-            if (
-                body["dataset"] != dataset
-                or checksum(body["model"]["artifact"]) != body["model"]["sha256"]
-            ):
-                raise ValueError("Bundled method source package integrity check failed")
-            self._save_model(body["model"])
-            self.registry.put("runs", body["run"])
-        return self.library()
+        raise ValueError("Legacy demo is archived; train DB2 four-channel packages")
 
     def _save_model(self, model):
         Classifier.from_bytes(canonical(model["artifact"]).encode(), model["name"])
@@ -342,7 +217,16 @@ class ResearchService:
                 or row["participant_key"] != member["participant_key"]
             ):
                 raise ValueError("Selected recording identity, status or label changed")
-            if feature_contract(row["metadata"]) != dataset["feature_contract"]:
+            actual = feature_contract(row["metadata"])
+            expected = dataset["feature_contract"]
+            compatible_recipe = (
+                expected.get("version")
+                in {"time-domain-4ch-dc-common-rms-v1", "relative-log-rms-4ch-v1"}
+                and actual["channel_map"] == expected["channel_map"]
+                and actual["sample_rate_hz"] == expected["sample_rate_hz"]
+                and actual["units"] in expected.get("input_units", [])
+            )
+            if actual != expected and not compatible_recipe:
                 raise ValueError(
                     "Dataset recordings have incompatible signal contracts"
                 )
@@ -378,7 +262,9 @@ class ResearchService:
             raise ValueError("No eligible labelled recordings selected")
         return np.concatenate(matrices), labels
 
-    def create_dataset(self, name, calibration_recording_ids, test_recording_ids):
+    def create_dataset(self, name, calibration_recording_ids, test_recording_ids, *, test_only=False):
+        if test_only and calibration_recording_ids:
+            raise ValueError("A test-only dataset cannot contain calibration recordings")
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 160:
             raise ValueError("Enter a dataset name (1–160 characters)")
         if not isinstance(calibration_recording_ids, list) or not isinstance(
@@ -386,7 +272,7 @@ class ResearchService:
         ):
             raise ValueError("Select calibration and independent test recordings")
         if (
-            not 1 <= len(calibration_recording_ids) <= 60
+            not (0 if test_only else 1) <= len(calibration_recording_ids) <= 60
             or not 1 <= len(test_recording_ids) <= 60
         ):
             raise ValueError("Select 1–60 recordings for each role")
@@ -422,7 +308,7 @@ class ResearchService:
             {annotations.get(identifier, {}).get("session_id") for identifier in ids}
             for ids in (calibration_recording_ids, test_recording_ids)
         ]
-        if any(len(values) != 1 for values in role_sessions) or (
+        if any(len(values) != 1 for values in (role_sessions[1:] if test_only else role_sessions)) or (
             len(sessions) > 1 and None in sessions
         ):
             raise ValueError(
@@ -434,6 +320,8 @@ class ResearchService:
             ("calibration", calibration_recording_ids),
             ("test", test_recording_ids),
         ):
+            if test_only and role == "calibration":
+                continue
             for code in CLASSES:
                 matching = sorted(
                     [
@@ -486,7 +374,7 @@ class ResearchService:
             "participant_key": first["participant_key"],
             "target_participant_key": first["participant_key"],
             "session_id": next(iter(sessions)) if len(sessions) == 1 else None,
-            "calibration_session_id": next(iter(role_sessions[0])),
+            "calibration_session_id": next(iter(role_sessions[0]), None),
             "test_session_id": next(iter(role_sessions[1])),
             "validation_scope": (
                 "independent_session" if independent else "within_session"
@@ -499,6 +387,7 @@ class ResearchService:
             "sample_rate_hz": first["metadata"]["sample_rate_hz"],
             "feature_contract": feature_contract(first["metadata"]),
             "source_participants": 0,
+            "test_only": test_only,
             "calibration_repetitions": min(
                 sum(
                     member["role"] == "calibration" and member["gesture"] == code

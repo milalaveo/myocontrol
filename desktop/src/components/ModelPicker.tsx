@@ -30,6 +30,7 @@ type PretrainedModel = {
   units: string | null
   adaptation_supported: boolean
   scope: string
+  requires_rest?: boolean
 }
 
 type Props = {
@@ -46,19 +47,23 @@ export default function ModelPicker({ disabled, onClose, onAction, onUseModel }:
   const [selected, setSelected] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [warnings, setWarnings] = useState<string[]>([])
   const ready = pretrained.find((model) => model.id === selected)
   const existing = saved.find((model) => model.id === selected)
 
   useEffect(() => {
     let current = true
     Promise.all([
-      window.myocontrol.request<{ items: PretrainedModel[] }>('list_pretrained_models'),
+      window.myocontrol.request<{ items: PretrainedModel[]; warnings?: string[] }>(
+        'list_pretrained_models',
+      ),
       readLibraryPages<ResearchModel>('research_page', { collection: 'models' }),
     ])
       .then(([catalog, library]) => {
         if (current) {
           setPretrained(catalog.items)
-          setSaved(library)
+          setWarnings(catalog.warnings ?? [])
+          setSaved(library.filter((m) => m.feature_contract.channels === 4))
         }
       })
       .catch((failure: unknown) => {
@@ -128,6 +133,12 @@ export default function ModelPicker({ disabled, onClose, onAction, onUseModel }:
         Choose a ready-made model, reuse one you saved, or import an external model file. Selecting
         a model does not train it or create signal recordings.
       </p>
+      {warnings.map((warning) => (
+        <p key={warning} role="alert">
+          {warning}
+        </p>
+      ))}
+      {ready?.requires_rest && <p>Record 10 s of separate rest before recognition.</p>}
       <Tabs
         selectedIndex={tab}
         onChange={({ selectedIndex }) => {
@@ -143,6 +154,10 @@ export default function ModelPicker({ disabled, onClose, onAction, onUseModel }:
         </TabList>
         <TabPanels>
           <TabPanel>
+            <p className="description">
+              Start without personal training. These DB2 models are ready to try; accuracy on your
+              hand still needs checking.
+            </p>
             <Select
               id="pretrained-model-choice"
               labelText="Ready-made model"
@@ -168,6 +183,7 @@ export default function ModelPicker({ disabled, onClose, onAction, onUseModel }:
           </TabPanel>
           <TabPanel>
             <Select
+              helperText="Models trained on your recordings and personalised models can be selected here for live recognition."
               id="saved-model-choice"
               labelText="Saved model"
               value={selected}
@@ -179,7 +195,7 @@ export default function ModelPicker({ disabled, onClose, onAction, onUseModel }:
                 <SelectItem
                   key={model.id}
                   value={model.id}
-                  text={`${model.name} · ${model.family.toUpperCase()}${model.created_at ? ` · ${new Date(model.created_at).toLocaleString()}` : ''}`}
+                  text={`${model.name} · ${model.condition === 'target_only' ? 'My recordings' : model.condition === 'personalised' ? 'Personalised' : 'Source model'} · ${model.family.toUpperCase()}${model.created_at ? ` · ${new Date(model.created_at).toLocaleString()}` : ''}`}
                 />
               ))}
             </Select>
@@ -226,6 +242,12 @@ export default function ModelPicker({ disabled, onClose, onAction, onUseModel }:
           {ready && tab === 0 ? (
             <>
               <p>{ready.description}</p>
+              <p>
+                Personalisation: {ready.adaptation_supported ? 'Available' : 'Unavailable'}.{' '}
+                {ready.requires_rest
+                  ? 'Requires separate 10-second rest.'
+                  : 'No rest reference required.'}
+              </p>
               <p className="caption">
                 Source channels:{' '}
                 {ready.channel_map?.map((channel) => channel + 1).join(', ') ?? 'Unspecified'} ·

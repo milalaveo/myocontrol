@@ -16,6 +16,8 @@ import tracemalloc
 
 import numpy as np
 
+from ..processing.features import NORMALIZED_PREPROCESSING
+
 from .lda import (
     CLASSES,
     combine_statistics,
@@ -27,6 +29,14 @@ MAX_TRAINING_WINDOWS = 100000
 MAX_POOL_WINDOWS = 3000
 MAX_HIDDEN_UNITS = 64
 _MEASUREMENT_LOCK = threading.Lock()
+
+
+def feature_dimension(config):
+    return (
+        4
+        if config.get("version") == "relative-log-rms-4ch-v1"
+        else config["channels"] * 5
+    )
 
 
 def _checksum(value):
@@ -73,7 +83,7 @@ def _training_data(features, labels, classes=None, dimension=None):
     if (
         values.ndim != 2
         or not 2 <= len(values) <= MAX_TRAINING_WINDOWS
-        or values.shape[1] not in {10, 20}
+        or values.shape[1] not in {4, 20}
     ):
         raise ValueError(
             "Training requires 2–100000 finite windows with 10 or 20 features"
@@ -88,7 +98,11 @@ def _training_data(features, labels, classes=None, dimension=None):
         raise ValueError("Supply one string gesture label per training window")
     if classes is None:
         unique = set(labels)
-        classes = list(CLASSES) if unique == set(CLASSES) else sorted(unique)
+        classes = (
+            list(CLASSES)
+            if unique == set(CLASSES)
+            else list(CLASSES[:3]) if unique == set(CLASSES[:3]) else sorted(unique)
+        )
     _classes(classes)
     if set(labels) != set(classes):
         raise ValueError("Training must contain every class and no unknown labels")
@@ -185,9 +199,11 @@ def validate_pool(pool, classes, dimension, feature_version):
 
 
 def validate_method_artifact(artifact, channels, *, validate_pools=True):
-    if not isinstance(artifact, dict) or channels not in {2, 4}:
+    if not isinstance(artifact, dict) or channels != 4:
         raise ValueError("Unsupported JSON classifier artifact")
-    family, dimension = artifact.get("family"), channels * 5
+    family, dimension = artifact.get("family"), feature_dimension(
+        artifact["feature_config"]
+    )
     classes = _classes(artifact.get("classes"))
     count = len(classes)
     if family in {"lda", "svm"}:
@@ -308,7 +324,7 @@ def decision_scores(artifact, features, *, validated=None):
     values = _array(features, name="inference features")
     if values.ndim == 1:
         values = values.reshape(1, -1)
-    if values.ndim != 2 or values.shape[1] != config["channels"] * 5:
+    if values.ndim != 2 or values.shape[1] != feature_dimension(config):
         raise ValueError("Inference feature shape does not match the model")
     if parameters["family"] == "mlp":
         hidden = np.tanh(
@@ -566,7 +582,7 @@ def fit_method(family, features, labels, feature_config, *, seed=7, parameters=N
     ):
         raise ValueError("Choose a supported family and bounded nonnegative seed")
     values, targets, classes = _training_data(
-        features, labels, dimension=feature_config["channels"] * 5
+        features, labels, dimension=feature_dimension(feature_config)
     )
     weights = _balanced_weights(targets, classes)
     if family == "lda":
@@ -597,6 +613,8 @@ def fit_method(family, features, labels, feature_config, *, seed=7, parameters=N
         numpy_version=np.__version__,
         fit_roles=["supplied_training_data_only"],
     )
+    if feature_config.get("preprocessing") == NORMALIZED_PREPROCESSING:
+        artifact["experimental"] = True
     validate_method_artifact(artifact, feature_config["channels"])
     return artifact
 
@@ -620,7 +638,7 @@ def adapt_method(
         target_features,
         target_labels,
         source_artifact["classes"],
-        config["channels"] * 5,
+        feature_dimension(config),
     )
     family, target_weight = source_artifact["family"], budget / (budget + 3)
     parameters = _optimizer_parameters(family, parameters)
@@ -638,7 +656,7 @@ def adapt_method(
         source, source_labels = validate_pool(
             source_artifact.get(pool_key),
             classes,
-            config["channels"] * 5,
+            feature_dimension(config),
             config["version"],
         )
         features, targets = np.concatenate([source, target]), np.concatenate(

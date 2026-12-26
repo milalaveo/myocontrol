@@ -1,3 +1,11 @@
+from ..four_channel import require_four_channel
+from ..signals import canonical
+from ..processing.four_channel import (
+    H_VERSION,
+    G_VERSION,
+    C_VARIANT,
+    features as four_features,
+)
 from collections import deque
 import hashlib
 import json
@@ -20,7 +28,7 @@ from ..research.methods import decision_scores, validate_method_artifact
 class Classifier:
     def __init__(self, path):
         path = Path(path)
-        if path.stat().st_size > 8 * 1024 * 1024:
+        if path.stat().st_size > 8_000_000:
             raise ValueError("Model JSON must be smaller than 8 MiB")
         self._load(path.read_bytes(), path.name)
 
@@ -31,7 +39,7 @@ class Classifier:
         return model
 
     def _load(self, payload, name):
-        if len(payload) > 8 * 1024 * 1024:
+        if len(payload) > 8_000_000:
             raise ValueError("Model JSON must be smaller than 8 MiB")
         body = json.loads(payload)
         if not isinstance(body, dict) or not isinstance(
@@ -43,8 +51,8 @@ class Classifier:
         self.body = body
         config = body.get("feature_config", {})
         channels = config.get("channels")
-        if type(channels) is not int or channels not in {2, 4}:
-            raise ValueError("Models must declare 2 or 4 measured channels")
+        if type(channels) is not int or channels != 4:
+            raise ValueError("Models must declare four measured channels")
         preprocessing = config.get("preprocessing", "none")
         normalized = preprocessing == NORMALIZED_PREPROCESSING
         if preprocessing not in {
@@ -53,9 +61,10 @@ class Classifier:
             NORMALIZED_PREPROCESSING,
         }:
             raise ValueError("Unsupported model preprocessing")
+        relative = config.get("version") == G_VERSION
         expected = {
             "version": (
-                "time-domain-2ch-dc-common-rms-v1"
+                "time-domain-4ch-dc-common-rms-v1"
                 if normalized
                 else (
                     f"time-domain-{channels}ch-dc-v1"
@@ -72,8 +81,14 @@ class Classifier:
             "ssc_threshold": 0,
             "filter": "none",
         }
+        if relative:
+            from ..processing.four_channel import config as branch_config
+
+            if config != branch_config("G") or body.get("family") != "lda":
+                raise ValueError("Invalid relative RMS feature contract")
+            expected = config
         if normalized and (
-            channels != 2
+            channels != 4
             or body.get("experimental") is not True
             or config.get("normalization_floor") != NORMALIZATION_FLOOR
             or config.get("units") != "window-normalized"
@@ -103,6 +118,8 @@ class Classifier:
             raise ValueError(
                 "Model channel mapping must declare unique supported source inputs"
             )
+        if mapping != [0, 1, 2, 3] or config.get("sample_rate_hz") != 1000:
+            raise ValueError("Model requires ordered A1?A4 at 1000 Hz")
         self.classes = body.get("classes", [])
         if not isinstance(self.classes, list) or any(
             not isinstance(code, str)
@@ -110,7 +127,50 @@ class Classifier:
             for code in self.classes
         ):
             raise ValueError("Model classes must be unique nonempty gesture codes")
-        self.parameters = validate_method_artifact(body, channels)
+        if config.get("version") in {H_VERSION, G_VERSION}:
+            from ..gestures import CLASSES, LEGACY_CLASSES
+
+            if self.classes not in (CLASSES, LEGACY_CLASSES):
+                raise ValueError(
+                    "DB2 classes must preserve the declared three- or five-class order"
+                )
+        self.rest_baseline = None
+        self.components = None
+        if body.get("variant") in {C_VARIANT, "rest-gated-lda-4ch-v1"}:
+            if (
+                body.get("family") != "lda"
+                or set(body.get("components", {})) != {"H", "G"}
+                or set(body.get("component_sha256", {})) != {"H", "G"}
+            ):
+                raise ValueError("Cascade requires exactly H and G")
+            self.components = {}
+            for key, version in [("H", H_VERSION), ("G", G_VERSION)]:
+                part = body["components"][key]
+                if (
+                    "components" in part
+                    or part.get("variant")
+                    or part.get("classes") != self.classes
+                    or part.get("feature_config", {}).get("version") != version
+                    or part.get("family") != "lda"
+                ):
+                    raise ValueError("Invalid cascade component contract")
+                if (
+                    hashlib.sha256(canonical(part).encode()).hexdigest()
+                    != body["component_sha256"][key]
+                ):
+                    raise ValueError("Cascade component checksum mismatch")
+                self.components[key] = Classifier.from_bytes(
+                    canonical(part).encode(), key
+                )
+            if "coefficients" in body or "intercepts" in body:
+                raise ValueError(
+                    "Cascade must not contain a fictitious combined matrix"
+                )
+            self.parameters = {}
+        else:
+            if body.get("variant"):
+                raise ValueError("Unsupported classifier variant")
+            self.parameters = validate_method_artifact(body, channels)
         self.coefficients = self.parameters.get("coefficients")
         self.intercepts = self.parameters.get("intercepts")
         self.training = body.get("training", {})
@@ -144,7 +204,10 @@ class Classifier:
             self.config["channel_map"] != metadata["channel_map"]
         ):
             raise ValueError("Recording channel mapping/order does not match the model")
-        normalized = self.config.get("preprocessing") == NORMALIZED_PREPROCESSING
+        normalized = (
+            self.config.get("preprocessing") == NORMALIZED_PREPROCESSING
+            or self.config.get("version") == G_VERSION
+        )
         if (
             not normalized
             and self.config.get("units") is not None
@@ -168,6 +231,12 @@ class Classifier:
             raise ValueError(
                 "Device inference requires a model with matching declared channel mapping and units"
             )
+        require_four_channel(metadata)
+        if self.requires_rest and self.rest_baseline is None:
+            raise ValueError(
+                "Record 10 s of separate rest for this participant and electrode setup"
+            )
+        self.input_units = metadata["units"]
         self.size = round(metadata["sample_rate_hz"] * 0.2)
         self.step = round(metadata["sample_rate_hz"] * 0.1)
         self.buffer.clear()
@@ -179,17 +248,11 @@ class Classifier:
         while len(self.buffer) >= self.size:
             window = [self.buffer[i] for i in range(self.size)]
             started = time.perf_counter_ns()
-            features = extract_features(
-                window,
-                channels=self.config["channels"],
-                preprocessing=self.config.get("preprocessing", "none"),
-            )
-            scores = decision_scores(self.body, features, validated=self.parameters)[0]
-            index = int(np.argmax(scores))
-            gesture = self.classes[index]
+            gesture, diagnostics = self.predict_window(window)
             predictions.append(
                 {
                     "start_sample": self.position,
+                    **diagnostics,
                     "gesture": gesture,
                     "command": "neutral" if gesture == "rest" else gesture,
                     "processing_ms": (time.perf_counter_ns() - started) / 1_000_000,
@@ -200,8 +263,60 @@ class Classifier:
             self.position += self.step
         return predictions
 
+    @property
+    def requires_rest(self):
+        return self.components is not None or self.config.get("version") == G_VERSION
+
+    def set_rest(self, baseline):
+        values = np.asarray(baseline, dtype=float)
+        if (
+            values.shape != (4,)
+            or not np.isfinite(values).all()
+            or np.any(values <= 1e-12)
+        ):
+            raise ValueError("Invalid four-channel rest reference")
+        self.rest_baseline = values.copy()
+
+    def predict_window(self, window):
+        if self.config.get("version") in {H_VERSION, G_VERSION}:
+            from ..four_channel import signal_qc
+
+            signal_qc(window, adc=getattr(self, "input_units", None) == "ADC counts")
+        if self.components is not None:
+            h = decision_scores(
+                self.body["components"]["H"], four_features(window, "H")
+            )[0]
+            g = decision_scores(
+                self.body["components"]["G"],
+                four_features(window, "G", self.rest_baseline),
+            )[0]
+            hi, gi = int(np.argmax(h)), int(np.argmax(g))
+            result = 0 if gi == 0 else 1 + int(np.argmax(h[1:]))
+            return self.classes[result], {
+                "branch_h": self.classes[hi],
+                "branch_g": self.classes[gi],
+            }
+        if self.config.get("version") in {H_VERSION, G_VERSION}:
+            values = four_features(
+                window, "G" if self.requires_rest else "H", self.rest_baseline
+            )
+        else:
+            values = extract_features(
+                window, 4, self.config.get("preprocessing", "none")
+            )
+        scores = decision_scores(self.body, values, validated=self.parameters)[0]
+        return self.classes[int(np.argmax(scores))], {}
+
     def summary(self):
         return {
+            "condition": self.training.get("condition") or (
+                "source_only" if self.training.get("kind") == "source-only-research-v1"
+                else "target_only" if self.training.get("kind") == "personal-calibration-v1"
+                else ("personalised" if self.training.get("parent_model_id") else "target_only")
+                if self.training.get("kind") == "research-calibration-v1" else None
+            ),
+            "requires_rest": self.requires_rest,
+            "rest_ready": self.rest_baseline is not None,
             "family": self.family,
             "name": self.name,
             "sha256": self.sha256,

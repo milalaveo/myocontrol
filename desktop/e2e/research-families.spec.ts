@@ -1,3 +1,4 @@
+import { seedResearch } from './seed'
 import { test, expect, _electron as electron } from '@playwright/test'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -14,6 +15,7 @@ test('all families run in a bounded batch and a saved model is evaluated without
     ),
   )
   delete env.ELECTRON_RUN_AS_NODE
+  seedResearch(profile)
   const application = await electron.launch(
     process.env.MYOCONTROL_TEST_EXECUTABLE
       ? {
@@ -27,13 +29,7 @@ test('all families run in a bounded batch and a saved model is evaluated without
     const page = await application.firstWindow()
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
-    await page.getByRole('button', { name: 'Prepare demo dataset', exact: true }).click()
-    // Preparation persists real signals; completion is the button becoming usable
-    // after its own and the parent library refresh, not the end of the click event.
-    await expect(
-      page.getByRole('button', { name: 'Prepare demo dataset', exact: true }),
-    ).toBeEnabled({ timeout: 30000 })
-    await expect(page.locator('.cds--inline-notification--error')).toHaveCount(0)
+    await page.getByRole('button', { name: 'New experiment', exact: true }).click()
     await expect(page.getByLabel('Model family', { exact: true })).toBeVisible()
     await page.getByLabel('Experiment name (optional)').fill('Family batch')
     await page.locator('label[for="research-batch"]').click()
@@ -61,6 +57,7 @@ test('all families run in a bounded batch and a saved model is evaluated without
     const target = library.models.find(
       (model) => model.family === 'svm' && model.name.startsWith('Family batch'),
     )!
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'New experiment', exact: true }).click()
     await page.getByLabel('Operation', { exact: true }).selectOption('evaluate')
     await page.getByLabel('Saved model', { exact: true }).selectOption(target.id)
@@ -90,6 +87,7 @@ test('all families run in a bounded batch and a saved model is evaluated without
     await application.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath })
     }, packagePath)
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Models', exact: true }).click()
     const source = evaluated.models.find(
       (model) =>
@@ -152,24 +150,28 @@ test('continuous labels create derived repetitions with original sample coordina
     JSON.stringify({
       format: 'myocontrol-signal-v1',
       sample_rate_hz: 1000,
-      channel_map: [0, 1],
+      channel_map: [0, 1, 2, 3],
       source_kind: 'synthetic',
       source_name: 'Continuous labels fixture',
       source_version: '1',
-      units: 'arbitrary',
+      units: 'dataset-native',
       status: 'completed',
       purpose: 'research',
       session_id: '6702ac0c-97c3-45e4-a326-9c4f00000001',
-      samples: Array.from({ length: 9000 }, (_, index) => [
+      samples: Array.from({ length: 15000 }, (_, index) => [
         Math.sin(index / 13),
         Math.cos(index / 17),
+        Math.sin(index / 23),
+        Math.cos(index / 29),
       ]),
-      segments: ['rest', 'fist', 'finger_spread'].map((gesture, index) => ({
-        gesture,
-        start_sample: index * 3000,
-        end_sample: (index + 1) * 3000,
-        repetition: 1,
-      })),
+      segments: ['rest', 'fist', 'finger_spread', 'wrist_flexion', 'wrist_extension'].map(
+        (gesture, index) => ({
+          gesture,
+          start_sample: index * 3000,
+          end_sample: (index + 1) * 3000,
+          repetition: 1,
+        }),
+      ),
     }),
   )
   const env = Object.fromEntries(
@@ -211,11 +213,11 @@ test('continuous labels create derived repetitions with original sample coordina
     await expect(splitButton).toBeFocused()
     await splitButton.click()
     await expect(
-      page.getByText('3 labelled repetitions saved in Recordings.', { exact: false }),
+      page.getByText('5 labelled repetitions saved in Recordings.', { exact: false }),
     ).toBeVisible()
     const library = await page.evaluate(() => window.myocontrol.request<Library>('recordings'))
     const derived = library.items.filter((row) => row.id !== original!.id)
-    expect(derived).toHaveLength(3)
+    expect(derived).toHaveLength(5)
     expect(
       derived.every(
         (row) =>
@@ -228,6 +230,8 @@ test('continuous labels create derived repetitions with original sample coordina
       ['rest', 0],
       ['fist', 3000],
       ['finger_spread', 6000],
+      ['wrist_flexion', 9000],
+      ['wrist_extension', 12000],
     ] as const) {
       const recording = derived.find((row) => row.gesture === gesture)!
       const annotation = await page.evaluate(
@@ -263,7 +267,7 @@ test('continuous labels create derived repetitions with original sample coordina
     await page.getByRole('button', { name: 'Choose saved recordings', exact: true }).click()
     const builder = page.getByLabel('Dataset builder', { exact: true })
     await builder.getByLabel('Dataset name', { exact: true }).fill('Separate capture sessions')
-    for (const gesture of ['rest', 'fist', 'finger spread']) {
+    for (const gesture of ['rest', 'fist', 'finger spread', 'wrist flexion', 'wrist extension']) {
       const rows = builder.getByRole('row', { name: new RegExp(`^${gesture} `) })
       await expect(rows).toHaveCount(2)
       await rows.first().getByRole('combobox').selectOption('calibration')

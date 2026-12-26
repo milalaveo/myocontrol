@@ -50,8 +50,21 @@ desktop/build/runtime-work/
 desktop/build/*.spec
 desktop/release/
 desktop/test-results/
+desktop/test-results-*/
 desktop/playwright-report/
 local-runtime/*.egg-info/
 
 # Optional pretrained packaging assets contain local weights, never tracked.
 desktop/build/pretrained/
+desktop/pretrained.local.json
+
+# Versioned local experiment runs (summaries are kept in experiments/db2_four_channel).
+data/results/
+
+# Local tooling and private session notes
+.codex/
+.agents/
+AGENTS.md
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm

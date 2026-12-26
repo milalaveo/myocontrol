@@ -11,7 +11,7 @@ import numpy as np
 from myocontrol_runtime.processing.features import extract_features
 from myocontrol_runtime.recognition.classifier import Classifier
 from myocontrol_runtime.recognition.selection import ModelSelection
-from myocontrol_runtime.research.demo import demo_dataset, generate_repetitions
+from four_channel_support import demo_dataset, generate_repetitions
 from myocontrol_runtime.research.lda import windows
 from myocontrol_runtime.research.methods import (
     adapt_method,
@@ -44,7 +44,7 @@ class MethodTests(unittest.TestCase):
         cls.test, cls.test_labels = matrix("test")
 
     def test_linear_svm_matches_closed_form_active_margin_solution(self):
-        features = np.zeros((4, 10))
+        features = np.zeros((4, 20))
         features[:, 0] = [-2, -2, 2, 2]
         labels = ["rest", "rest", "fist", "fist"]
         artifact = fit_method("svm", features, labels, self.config)
@@ -64,20 +64,20 @@ class MethodTests(unittest.TestCase):
         self.assertTrue(artifact["training"]["converged"])
 
     def test_mlp_scores_match_independent_tanh_reference(self):
-        first = np.zeros((10, 2))
+        first = np.zeros((20, 2))
         first[0] = [1, -1]
         artifact = {
             "family": "mlp",
             "activation": "tanh",
             "classes": ["rest", "fist"],
             "feature_config": self.config,
-            "feature_transform": {"mean": [0] * 10, "scale": [1] * 10},
+            "feature_transform": {"mean": [0] * 20, "scale": [1] * 20},
             "layers": [
                 {"weights": first.tolist(), "bias": [0, 0]},
                 {"weights": [[-1, 1], [1, -1]], "bias": [0, 0]},
             ],
         }
-        values = np.zeros((2, 10))
+        values = np.zeros((2, 20))
         values[:, 0] = [-1, 1]
         expected = np.array(
             [[2 * np.tanh(1), -2 * np.tanh(1)], [-2 * np.tanh(1), 2 * np.tanh(1)]]
@@ -96,7 +96,7 @@ class MethodTests(unittest.TestCase):
         values = row["samples"]
         reference = [
             extract_features(
-                values[start : start + 200], 2, self.config["preprocessing"]
+                values[start : start + 200], 4, self.config["preprocessing"]
             )
             for start in range(0, len(values) - 199, 100)
         ]
@@ -131,7 +131,7 @@ class MethodTests(unittest.TestCase):
                 )
                 self.assertEqual(first, second)
                 saved = copy.deepcopy(first)
-                predict_method(first, self.test * 100)
+                predict_method(first, self.test * 200)
                 self.assertEqual(first, saved)
 
     def test_adaptation_preserves_fixed_source_material_and_source_model(self):
@@ -150,7 +150,7 @@ class MethodTests(unittest.TestCase):
                 )
                 self.assertEqual(source, before)
                 self.assertEqual(adapted[key], source[key])
-                self.assertEqual(len(source[key]["features"]), 24)
+                self.assertEqual(len(source[key]["features"]), 40)
                 self.assertEqual(adapted["training"]["target_weight"], 0.4)
                 if family == "mlp":
                     self.assertEqual(
@@ -187,15 +187,15 @@ class MethodTests(unittest.TestCase):
         svm = fit_method("svm", self.source, self.source_labels, self.config)
         svm["kernel"] = "rbf"
         with self.assertRaisesRegex(ValueError, "linear"):
-            validate_method_artifact(svm, 2)
+            validate_method_artifact(svm, 4)
         mlp = fit_method("mlp", self.source, self.source_labels, self.config)
         mlp["feature_transform"]["scale"][0] = 0
         with self.assertRaisesRegex(ValueError, "positive"):
-            validate_method_artifact(mlp, 2)
+            validate_method_artifact(mlp, 4)
         mlp["feature_transform"]["scale"][0] = 1
         mlp["layers"][0]["weights"][0][0] = float("inf")
         with self.assertRaisesRegex(ValueError, "nonfinite"):
-            validate_method_artifact(mlp, 2)
+            validate_method_artifact(mlp, 4)
 
     def test_serialized_models_survive_profile_selection_without_original_files(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -253,7 +253,7 @@ class MethodTests(unittest.TestCase):
                 )
 
     def test_binary_lda_training_and_legacy_single_discriminant_both_work(self):
-        selected = np.asarray(self.source_labels) != "finger_spread"
+        selected = np.isin(self.source_labels, ["rest", "fist"])
         artifact = fit_method(
             "lda",
             self.source[selected],
@@ -264,7 +264,7 @@ class MethodTests(unittest.TestCase):
         self.assertEqual(len(predict_method(artifact, self.source[:2])), 2)
         legacy = copy.deepcopy(artifact)
         legacy.pop("source_statistics")
-        legacy["coefficients"] = [[0.0] * 10]
+        legacy["coefficients"] = [[0.0] * 20]
         legacy["intercepts"] = [1.0]
         self.assertEqual(
             predict_method(legacy, self.source[:2]), [legacy["classes"][1]] * 2

@@ -10,6 +10,8 @@ const segmentColors: Record<string, string> = {
   rest: '#e0e0e0',
   fist: '#d0e2ff',
   finger_spread: '#d9fbfb',
+  wrist_flexion: '#f6c0cb',
+  wrist_extension: '#d4bbff',
 }
 
 export default function RecordingInspector({

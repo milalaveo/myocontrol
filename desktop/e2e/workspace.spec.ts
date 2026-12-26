@@ -30,17 +30,36 @@ test('four-channel defaults, offline replay, persistence and renderer isolation'
   try {
     let page = await application.firstWindow()
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
-    await expect(page.getByLabel('Channels', { exact: true })).toHaveValue('4')
-    await expect(page.getByLabel('Sample rate', { exact: true })).toHaveValue('1000')
+    await expect(page.getByText('4 channels / A1-A4 / 1000 Hz', { exact: true })).toBeAttached()
+    await expect(page.getByLabel('Sample rate', { exact: true })).toHaveCount(0)
     expect(
       await page.evaluate(() => ({
         require: typeof (window as unknown as { require?: unknown }).require,
         storage: Object.keys(localStorage),
       })),
     ).toEqual({ require: 'undefined', storage: [] })
-    await expect(page.getByRole('button', { name: 'Start recording', exact: true })).toBeDisabled()
+    await expect(
+      page.getByRole('button', { name: 'Start recognition', exact: true }),
+    ).toBeDisabled()
     await page.getByRole('button', { name: 'Recordings', exact: true }).click()
-    await page.getByRole('button', { name: 'Import demo recording', exact: true }).click()
+    const fixture = path.join(profile, 'four-channel.json')
+    await fs.writeFile(
+      fixture,
+      JSON.stringify({
+        format: 'myocontrol-signal-v1',
+        sample_rate_hz: 1000,
+        channel_map: [0, 1, 2, 3],
+        source_kind: 'synthetic',
+        source_name: 'Isolated test',
+        source_version: '1',
+        units: 'dataset-native',
+        samples: Array.from({ length: 4000 }, (_, i) => [i % 17, i % 19, i % 23, i % 29]),
+      }),
+    )
+    await application.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] })
+    }, fixture)
+    await page.getByRole('button', { name: 'Import signal JSON', exact: true }).click()
     await expect(page.getByText('synthetic', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Replay', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled()
@@ -234,12 +253,12 @@ from pathlib import Path
 import numpy as np
 from myocontrol_runtime.storage.store import Store
 store = Store(Path(sys.argv[1]) / 'local')
-meta = {'sample_rate_hz':1000, 'channel_map':[0,1], 'source_kind':'device', 'source_name':'BITalino', 'source_version':'e2e-fixture', 'units':'ADC counts'}
+meta = {'sample_rate_hz':1000, 'channel_map':[0,1,2,3], 'source_kind':'device', 'source_name':'BITalino', 'source_version':'e2e-fixture', 'units':'ADC counts'}
 rng = np.random.default_rng(22)
-for gesture, amplitude in [('rest',[1.5,1.5]),('fist',[6,8]),('finger_spread',[3,24])]:
+for gesture, amplitude in [('rest',[1.5,1.5,1.5,1.5]),('fist',[6,8,2,3]),('finger_spread',[3,24,2,8]),('wrist_flexion',[3,2,24,4]),('wrist_extension',[2,3,4,24])]:
     for repetition in range(5):
         identifier = store.create(meta, 'fixture-participant', 'calibration', gesture)
-        samples = np.rint(512 + rng.normal(size=(4000,2))*amplitude).tolist()
+        samples = np.rint(512 + rng.normal(size=(4000,4))*amplitude).tolist()
         store.append(identifier, 0, samples)
         store.finish(identifier, 'completed', 'Synthetic UI test fixture')
 `,
@@ -282,8 +301,14 @@ for gesture, amplitude in [('rest',[1.5,1.5]),('fist',[6,8]),('finger_spread',[3
     const initial = await page.evaluate(
       async () => (await window.myocontrol.request<import('../src/types').Status>('status')).model,
     )
-    expect(initial?.channels).toBe(2)
-    expect(initial?.calibration?.test_repetitions).toEqual({ rest: 1, fist: 1, finger_spread: 1 })
+    expect(initial?.channels).toBe(4)
+    expect(initial?.calibration?.test_repetitions).toEqual({
+      rest: 1,
+      fist: 1,
+      finger_spread: 1,
+      wrist_flexion: 1,
+      wrist_extension: 1,
+    })
     await application.close()
     application = await launch()
     page = await application.firstWindow()

@@ -49,6 +49,7 @@ class GuidedCalibration:
         prepare_seconds=3,
         placement_note="",
         review_each_repetition=False,
+        test_only=False,
     ):
         self.engine.require_idle()
         if not isinstance(address, str) or not address.strip():
@@ -58,23 +59,27 @@ class GuidedCalibration:
             or not 1 <= len(participant_key.strip()) <= 100
         ):
             raise ValueError("Enter a participant pseudonym")
-        if type(budget) is not int or budget not in {1, 2, 3}:
+        if type(test_only) is not bool:
+            raise ValueError("Test-only must be a boolean")
+        if test_only:
+            budget = 0
+        if type(budget) is not int or budget not in ({0} if test_only else {1, 2, 3}):
             raise ValueError(
                 "Calibration budget must be 1, 2 or 3 repetitions per gesture"
             )
         if type(test_repetitions) is not int or not 1 <= test_repetitions <= 5:
             raise ValueError("Choose 1–5 independent test repetitions per gesture")
-        channels = [0, 1] if channels is None else channels
+        channels = [0, 1, 2, 3] if channels is None else channels
         if (
             not isinstance(channels, list)
-            or len(channels) not in {2, 4}
+            or channels != [0, 1, 2, 3]
             or any(
                 type(channel) is not int or channel not in range(6)
                 for channel in channels
             )
             or len(set(channels)) != len(channels)
         ):
-            raise ValueError("Select 2 or 4 distinct measured channels")
+            raise ValueError("Requires four physical inputs A1?A4")
         if type(duration_seconds) is not int or not 2 <= duration_seconds <= 30:
             raise ValueError("Guided repetitions must last 2–30 seconds")
         if any(
@@ -91,12 +96,12 @@ class GuidedCalibration:
         self.review_action = None
         self.session = {
             "id": str(uuid.uuid4()),
-            "name": "Guided calibration · " + participant_key.strip(),
+            "name": ("Test session · " if test_only else "Guided calibration · ") + participant_key.strip(),
             "participant_key": participant_key.strip(),
             "status": "running",
             "phase": "prepare",
             "gesture": CLASSES[0],
-            "role": "calibration",
+            "role": "test" if test_only else "calibration",
             "repetition": 1,
             "step": 1,
             "total_steps": len(CLASSES) * (budget + test_repetitions),
@@ -113,6 +118,7 @@ class GuidedCalibration:
             "dataset_id": None,
             "message": "Prepare for guided recording",
             "budget": budget,
+            "test_only": test_only,
             "test_repetitions": test_repetitions,
             "channels": list(channels),
             "sample_rate_hz": 1000,
@@ -333,6 +339,7 @@ class GuidedCalibration:
                     self.session["name"],
                     self.session["calibration_recording_ids"],
                     self.session["test_recording_ids"],
+                    test_only=self.session.get("test_only", False),
                 )
                 self.update(
                     status="completed",
@@ -342,7 +349,7 @@ class GuidedCalibration:
                     remaining_seconds=0,
                     completed_at=now(),
                     dataset_id=dataset["id"],
-                    message="Calibration and independent test recordings are ready",
+                    message=("Test recordings are ready; no model was trained" if self.session.get("test_only") else "Calibration and independent test recordings are ready"),
                 )
         except Exception as error:
             self.update(

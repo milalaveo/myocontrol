@@ -114,14 +114,17 @@ def validate_annotations(value, sample_count, recording_id=None, participant_key
         ):
             raise ValueError("Session membership is inconsistent")
         if (
-            len(calibration) > 3 * session["budget"]
-            or len(test) > 3 * session["test_repetitions"]
-            or len(all_ids) > 3 * (session["budget"] + session["test_repetitions"])
+            len(calibration) > 5 * session["budget"]
+            or len(test) > 5 * session["test_repetitions"]
+            or len(all_ids) > 5 * (session["budget"] + session["test_repetitions"])
         ):
             raise ValueError("Session membership exceeds declared repetition budgets")
         if session["status"] == "completed" and (
-            len(calibration) != 3 * session["budget"]
-            or len(test) != 3 * session["test_repetitions"]
+            not any(
+                len(calibration) == count * session["budget"]
+                and len(test) == count * session["test_repetitions"]
+                for count in (3, 5)  # Preserve completed legacy sessions.
+            )
             or calibration | test != all_ids
         ):
             raise ValueError(

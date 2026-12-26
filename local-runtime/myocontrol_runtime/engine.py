@@ -1,3 +1,4 @@
+from .four_channel import require_four_channel
 import platform
 import json
 import threading
@@ -32,6 +33,7 @@ class Engine:
         self.stop_event = threading.Event()
         self.pause_event = threading.Event()
         self.thread = None
+        self.rest_reference = None
         self.classifier = None
         self.live_recording_id = None
         self.live_recording_offset = 0
@@ -84,6 +86,22 @@ class Engine:
                 **state,
                 "guided_session": guided,
                 "model": self.classifier.summary() if self.classifier else None,
+                "rest_reference": (
+                    {
+                        key: self.rest_reference[key]
+                        for key in (
+                            "id",
+                            "recording_id",
+                            "participant_key",
+                            "setup_id",
+                            "device",
+                            "hand",
+                            "windows",
+                        )
+                    }
+                    if self.rest_reference
+                    else None
+                ),
                 "cloud": self.sync.status(),
                 "platform": platform.system(),
             }
@@ -279,6 +297,8 @@ class Engine:
         classifier = Classifier(path)
         self.research.register_model_artifact(classifier.body, name or classifier.name)
         self.classifier = self.model_selection.import_model(path, name=name)
+        if self.rest_reference and self.classifier.requires_rest:
+            self.classifier.set_rest(self.rest_reference["baseline"])
         self.publish(
             recognition=(
                 "Experimental normalized DB2 model loaded; BITalino accuracy is unvalidated"
@@ -288,6 +308,28 @@ class Engine:
         )
         self.emit("research", {})
         return self.classifier.summary()
+
+    def clear_rest_reference(self):
+        self.require_idle()
+        self.rest_reference = None
+        if self.classifier:
+            self.classifier.rest_baseline = None
+        self.publish()
+        return {"rest_ready": False}
+
+    def use_rest_reference(
+        self, recording_id, participant_key, setup_id, address, hand="right"
+    ):
+        self.require_idle()
+        from .recognition.rest import bind
+
+        self.rest_reference = bind(
+            self.research, recording_id, participant_key, setup_id, address, hand
+        )
+        if self.classifier:
+            self.classifier.set_rest(self.rest_reference["baseline"])
+        self.publish()
+        return self.rest_reference
 
     def list_pretrained_models(self):
         return self.pretrained.list()
@@ -312,6 +354,9 @@ class Engine:
         return self.research.library()
 
     def prepare_demo(self):
+        raise ValueError(
+            "Legacy demo sources are archived; train DB2 four-channel packages"
+        )
         self.require_idle()
         library = self.research.prepare_demo()
         self.emit("recordings", {})
@@ -338,6 +383,25 @@ class Engine:
         source_model_id=None,
     ):
         self.require_idle()
+        if source_model_id:
+            source = self.research.registry.get("models", source_model_id)
+            if source["artifact"]["feature_config"].get("version") in {
+                "time-domain-4ch-dc-common-rms-v1",
+                "relative-log-rms-4ch-v1",
+            }:
+                from .research.db2_service import run
+
+                result = run(
+                    self.research,
+                    dataset_id,
+                    source_model_id,
+                    condition,
+                    budget,
+                    name,
+                    self.rest_reference,
+                )
+                self.emit("research", {})
+                return result
         try:
             return self.research.run(
                 dataset_id, condition, budget, name, family, source_model_id
@@ -376,6 +440,18 @@ class Engine:
 
     def evaluate_research_model(self, dataset_id, model_id, name=None):
         self.require_idle()
+        model = self.research.registry.get("models", model_id)
+        if model["feature_contract"].get("version") in {
+            "time-domain-4ch-dc-common-rms-v1",
+            "relative-log-rms-4ch-v1",
+        }:
+            from .research.db2_service import evaluate_saved
+
+            result = evaluate_saved(
+                self.research, dataset_id, model_id, name, self.rest_reference
+            )
+            self.emit("research", {})
+            return result
         try:
             return self.research.evaluate(dataset_id, model_id, name)
         finally:
@@ -412,6 +488,14 @@ class Engine:
                 "Sign in to bind this publication to your operator account"
             )
         bundle = self.research.export_bundle(identifier)
+        if any(
+            m.get("artifact", {}).get("feature_config", {}).get("version")
+            in {"relative-log-rms-4ch-v1", "time-domain-4ch-dc-common-rms-v1"}
+            for m in bundle.get("models", [])
+        ):
+            raise ValueError(
+                "DB2 four-channel packages are local-only; server publication contract is not supported"
+            )
         # Queue the evaluation run, which includes all fitting and parent dependencies.
         run_id = (
             bundle["results"][0]["run_id"]
@@ -434,6 +518,7 @@ class Engine:
         prepare_seconds=3,
         placement_note="",
         review_each_repetition=False,
+        test_only=False,
     ):
         return self.guided.start(
             address,
@@ -446,6 +531,7 @@ class Engine:
             prepare_seconds,
             placement_note,
             review_each_repetition=review_each_repetition,
+            test_only=test_only,
         )
 
     def review_guided_repetition(self, recording_id, action):
@@ -567,6 +653,14 @@ class Engine:
             raise ValueError(
                 "Session duration must be 1-1800 seconds, or omitted for live recognition"
             )
+        require_four_channel(
+            dict(
+                sample_rate_hz=sample_rate_hz,
+                channel_map=channels,
+                units="ADC counts",
+                source_kind="device",
+            )
+        )
         source = self.source_factory(address, sample_rate_hz, channels)
         metadata = {
             "sample_rate_hz": float(sample_rate_hz),
@@ -576,6 +670,18 @@ class Engine:
             "source_version": "bitalino-python-1.2.6",
             "units": "ADC counts",
         }
+        if live and self.classifier and self.classifier.requires_rest:
+            reference = self.rest_reference
+            if (
+                not reference
+                or reference["participant_key"] != participant_key
+                or reference["device"] != address.strip()
+            ):
+                self.classifier.rest_baseline = None
+                raise ValueError(
+                    "Bind a fresh separate rest reference for this participant and device/setup"
+                )
+            self.classifier.set_rest(reference["baseline"])
         if live:
             compatible, message = self.prepare_recognition(metadata)
             if not compatible:
@@ -815,6 +921,16 @@ class Engine:
     def start_replay(self, recording_id):
         self.require_idle()
         row = self.store.require_saved(recording_id)
+        require_four_channel(row["metadata"])
+        if self.classifier and self.classifier.requires_rest:
+            if (
+                not self.rest_reference
+                or self.rest_reference["participant_key"] != row["participant_key"]
+            ):
+                raise ValueError(
+                    "Bind a compatible separate rest reference before replay"
+                )
+            self.classifier.set_rest(self.rest_reference["baseline"])
         if not row["sample_count"]:
             raise ValueError("The recording contains no samples")
         self.stop_event.clear()
@@ -842,6 +958,7 @@ class Engine:
         return self.status()
 
     def replay(self, row, recognition):
+        require_four_channel(row["metadata"])
         offset = 0
         step = max(1, round(row["metadata"]["sample_rate_hz"] / 10))
         try:

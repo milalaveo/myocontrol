@@ -1,5 +1,9 @@
 # MyoControl Desktop
 
+Start in **Control** to use a ready-made or saved model. **Train a model** offers both target-only training and personalisation. The hand and four channels share the live workspace; the selected model and start/stop action remain visible in a sticky toolbar. See the [guided user workflow](USER_WORKFLOW.md).
+
+The active protocol is A1–A4 at 1000 Hz with five classes: rest, fist, finger spread, wrist flexion and wrist extension. The [DB2 guide](../scripts/DB2_FOUR_CHANNEL.md) describes the current trained packages, separate rest capture, five-class personalization and local build. Its protocol supersedes historical demo examples below. See [measured results and outstanding hardware validation](../experiments/db2_four_channel/REPORT.md).
+
 Electron, React and Carbon White for acquisition, local recordings and replay. Electron starts a Python child process over private JSON-lines stdio; it opens no localhost HTTP server. Cloud access runs outside the renderer. General model training belongs to the separate local workstation, not this runtime or the cloud.
 
 ## Develop

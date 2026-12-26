@@ -7,15 +7,16 @@ class BitalinoSource:
     def __init__(self, address, sample_rate_hz, channels, factory=None):
         if not isinstance(address, str) or not 1 <= len(address) <= 200:
             raise ValueError("Enter a Bluetooth address or paired serial port")
-        if sample_rate_hz not in {1, 10, 100, 1000}:
-            raise ValueError("BITalino supports 1, 10, 100 or 1000 Hz")
-        if (
-            not isinstance(channels, list)
-            or not 1 <= len(channels) <= 6
-            or len(set(channels)) != len(channels)
-            or any(type(c) is not int or c not in range(6) for c in channels)
-        ):
-            raise ValueError("Select unique BITalino channels A1–A6")
+        from ..four_channel import require_four_channel
+
+        require_four_channel(
+            dict(
+                sample_rate_hz=sample_rate_hz,
+                channel_map=channels,
+                units="ADC counts",
+                source_kind="device",
+            )
+        )
         if platform.system() == "Darwin" and re.fullmatch(
             r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", address
         ):
@@ -27,7 +28,9 @@ class BitalinoSource:
             if re.fullmatch(r"COM[0-9]+", address, re.IGNORECASE):
                 address = address.upper()
             elif re.fullmatch(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", address):
-                raise ValueError("Pair BITalino in Windows Bluetooth settings and select its outgoing COM port")
+                raise ValueError(
+                    "Pair BITalino in Windows Bluetooth settings and select its outgoing COM port"
+                )
         self.channels = sorted(channels)
         self.rate = sample_rate_hz
         self.device = None

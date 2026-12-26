@@ -1,0 +1,171 @@
+{
+  "protocol": "loso",
+  "seed": 7,
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "sources": [
+    {
+      "subject": 1,
+      "file": "S1_E1_A1.mat",
+      "bytes": 151484686,
+      "sha256": "90279d7c3dea96b2ed44c8e94759559015743e16bd8c1aa8d2c3ed8fb1553dc5",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1808331,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s1.zip",
+        "member": "DB2_s1/S1_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 2,
+      "file": "S2_E1_A1.mat",
+      "bytes": 171951508,
+      "sha256": "ab570b515eae2c64c19456754624278716ef2fc6e86bd256fe25b7a4b78ac176",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1803711,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s2.zip",
+        "member": "DB2_s2/S2_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 3,
+      "file": "S3_E1_A1.mat",
+      "bytes": 152908479,
+      "sha256": "272956087b62ec46970618abe0e8d8a4b00b28afc565bb87032b566d031fd375",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1795150,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s3.zip",
+        "member": "DB2_s3/S3_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 4,
+      "file": "S4_E1_A1.mat",
+      "bytes": 166939745,
+      "sha256": "3ca23fb18d49a9ea233b541d7f4e122811ec3c72e731350185ac6a77c93d003f",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1797647,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s4.zip",
+        "member": "DB2_s4/S4_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 5,
+      "file": "S5_E1_A1.mat",
+      "bytes": 162539647,
+      "sha256": "d3f17db3accbba0a77418793a67c5635f8bf56e00e948bf5efb01e6b588a6eba",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1801513,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s5.zip",
+        "member": "DB2_s5/S5_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 6,
+      "file": "S6_E1_A1.mat",
+      "bytes": 155774070,
+      "sha256": "817c6332002009ead1efa70d242f41938a74b69c3f5f0620b17c8fd8e92f459f",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1797578,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s6.zip",
+        "member": "DB2_s6/S6_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 7,
+      "file": "S7_E1_A1.mat",
+      "bytes": 140690483,
+      "sha256": "8f794f712f1f23888cd8f04b59ebe536fa1d353e68138fe6abcc0a80c13d6caf",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1796292,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s7.zip",
+        "member": "DB2_s7/S7_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 8,
+      "file": "S8_E1_A1.mat",
+      "bytes": 163253192,
+      "sha256": "ac599f172239f9a24b5cc1fc5a47f18337149c58cb38f70efe207a1e37643c69",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1803766,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s8.zip",
+        "member": "DB2_s8/S8_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 9,
+      "file": "S9_E1_A1.mat",
+      "bytes": 151589439,
+      "sha256": "2447ba3f0202ef56344f53c6459f77e16fcf0f57495841d17546993c6a473e21",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1801456,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s9.zip",
+        "member": "DB2_s9/S9_E1_A1.mat"
+      }
+    },
+    {
+      "subject": 10,
+      "file": "S10_E1_A1.mat",
+      "bytes": 174161926,
+      "sha256": "fa83c3e9f63bf55968a4a703b21a941415a462fbc3c94fe11010b449122e10bd",
+      "exercise": 1,
+      "sample_rate_hz": 2000,
+      "rate_provenance": "Official DB2 acquisition specification; checked if present in MAT",
+      "emg_rows": 1805836,
+      "emg_channels": 12,
+      "origin": {
+        "url": "https://ninapro.hevs.ch/files/DB2_Preproc/DB2_s10.zip",
+        "member": "DB2_s10/S10_E1_A1.mat"
+      }
+    }
+  ],
+  "primary": "H K=2 personalised - target_only Macro-F1",
+  "bootstrap_unit": "subject",
+  "bootstrap_samples": 10000
+}

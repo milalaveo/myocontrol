@@ -57,6 +57,15 @@ export type SyncStatus = {
   research_entries?: ResearchSyncEntry[]
 }
 export type Status = {
+  rest_reference?: {
+    id: string
+    recording_id: string
+    participant_key: string
+    setup_id: string
+    device: string
+    hand: string
+    windows: number
+  } | null
   state: string
   mode: string | null
   recording_id: string | null
@@ -69,6 +78,9 @@ export type Status = {
   recognition: string
   metadata?: Metadata
   model: {
+    condition?: string | null
+    requires_rest?: boolean
+    rest_ready?: boolean
     name: string
     channels: number
     sample_rate_hz: number

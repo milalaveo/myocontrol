@@ -1,3 +1,4 @@
+import { seedResearch } from './seed'
 import { test, expect, _electron as electron } from '@playwright/test'
 import fs from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
@@ -25,10 +26,10 @@ import sys
 from pathlib import Path
 from myocontrol_runtime.storage.store import Store
 store = Store(Path(sys.argv[1]) / 'local')
-meta = {'sample_rate_hz':1000, 'channel_map':[0,1], 'source_kind':'synthetic', 'source_name':'Draft recovery fixture', 'units':'ADC counts'}
+meta = {'sample_rate_hz':1000, 'channel_map':[0,1,2,3], 'source_kind':'synthetic', 'source_name':'Draft recovery fixture', 'units':'ADC counts'}
 for participant in ['save-me','discard-me','recover-me']:
     identifier = store.create(meta, participant, draft=True)
-    store.append(identifier, 0, [[512,513],[514,511]]*1000)
+    store.append(identifier, 0, [[512,513,510,509],[514,511,513,508]]*1000)
     if participant != 'recover-me':
         store.finish(identifier, 'stopped', 'Operator stopped fixture')
 `,
@@ -135,6 +136,7 @@ test('personalisation identifies source and target and saves a distinct evaluate
   delete env.ELECTRON_RUN_AS_NODE
   env.MYOCONTROL_PROFILE = profile
   env.MYOCONTROL_E2E = '1'
+  seedResearch(profile)
   const application = await electron.launch(
     process.env.MYOCONTROL_TEST_EXECUTABLE
       ? {
@@ -147,8 +149,8 @@ test('personalisation identifies source and target and saves a distinct evaluate
   try {
     const page = await application.firstWindow()
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
-    await page.evaluate(() => window.myocontrol.request('prepare_demo'))
-    await page.getByRole('button', { name: 'Personalisation', exact: true }).click()
+
+    await page.getByRole('button', { name: 'Train a model', exact: true }).click()
     await expect(page.getByLabel('Personalisation workspace', { exact: true })).toBeVisible()
     await expect(page.getByText('No compatible source model', { exact: true })).toBeAttached()
     await page.getByLabel('Calibration data', { exact: true }).selectOption('saved')
@@ -181,8 +183,8 @@ test('personalisation identifies source and target and saves a distinct evaluate
     ).toBeGreaterThan(0)
     if (process.env.MYOCONTROL_E2E_SCREENSHOTS === '1')
       await page.screenshot({ path: 'test-results/personalisation.png', fullPage: true })
-    await page.getByRole('button', { name: 'Use personalised model', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Acquisition', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Use in live recognition', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Control', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Start recognition', exact: true })).toBeVisible()
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
@@ -190,7 +192,7 @@ test('personalisation identifies source and target and saves a distinct evaluate
     if (process.env.MYOCONTROL_E2E_SCREENSHOTS === '1')
       await page.screenshot({ path: 'test-results/live-recognition.png', fullPage: true })
     await page.setViewportSize({ width: 1800, height: 900 })
-    const waveform = page.getByRole('img', { name: '2-channel signal waveform', exact: true })
+    const waveform = page.getByRole('img', { name: '4-channel signal waveform', exact: true })
     await expect
       .poll(() =>
         waveform.evaluate((element) =>
@@ -224,7 +226,7 @@ test('personalisation identifies source and target and saves a distinct evaluate
       await page.screenshot({ path: 'test-results/replay-hand.png', fullPage: true })
     await page.getByRole('button', { name: 'Stop replay', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Replay again', exact: true })).toBeEnabled()
-    await page.getByRole('button', { name: 'Personalisation', exact: true }).click()
+    await page.getByRole('button', { name: 'Train a model', exact: true }).click()
     await expect(
       page.getByRole('button', { name: 'Start guided recording', exact: true }),
     ).toBeVisible()

@@ -111,6 +111,9 @@ class CloudLibrary:
                 != row["sha256"]
             ):
                 raise ValueError("The cached recording samples are corrupted")
+            from ..four_channel import require_four_channel
+
+            require_four_channel(row["metadata"])
             return row
         rate = detail.get("sample_rate_hz")
         channels = detail.get("channel_map")
@@ -136,6 +139,9 @@ class CloudLibrary:
             metadata[key] = value
         if metadata["source_kind"] not in {"synthetic", "dataset", "device"}:
             raise ValueError("Unknown recording source kind")
+        from ..four_channel import require_four_channel
+
+        require_four_channel(metadata)
         segments = detail.get("segments", [])
         if not isinstance(segments, list) or len(segments) > 10000:
             raise ValueError("The workspace returned too many label intervals")

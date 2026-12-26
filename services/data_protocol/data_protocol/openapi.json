@@ -215,8 +215,8 @@
             "items": {
               "type": "integer"
             },
-            "maxItems": 6,
-            "minItems": 1,
+            "maxItems": 4,
+            "minItems": 4,
             "title": "Channel Map",
             "type": "array"
           },
@@ -1981,13 +1981,6 @@
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -3017,7 +3010,7 @@
                       "source_name": "tutorial",
                       "source_participant_key": "tutorial-local",
                       "source_version": "1",
-                      "units": "arbitrary"
+                      "units": "dataset-native"
                     }
                   ],
                   "next_offset": null
@@ -3239,7 +3232,7 @@
                 "source_kind": "synthetic",
                 "source_name": "tutorial",
                 "source_version": "1",
-                "units": "arbitrary"
+                "units": "dataset-native"
               },
               "schema": {
                 "$ref": "#/components/schemas/ClientRecordingCreate"
@@ -3543,7 +3536,7 @@
                       "source_name": "tutorial",
                       "source_participant_key": "tutorial-local",
                       "source_version": "1",
-                      "units": "arbitrary"
+                      "units": "dataset-native"
                     }
                   ],
                   "next_offset": null
@@ -3824,7 +3817,7 @@
                   "source_name": "tutorial",
                   "source_participant_key": "tutorial-local",
                   "source_version": "1",
-                  "units": "arbitrary"
+                  "units": "dataset-native"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/OriginalRecordingDetail"
@@ -4118,7 +4111,7 @@
                     "source_name": "tutorial",
                     "source_participant_key": "tutorial-local",
                     "source_version": "1",
-                    "units": "arbitrary"
+                    "units": "dataset-native"
                   },
                   "scope": "Decimated display projection; original samples remain unchanged",
                   "stride": 1
@@ -4420,7 +4413,7 @@
                   "source_name": "tutorial",
                   "source_version": "1",
                   "start_sample": 0,
-                  "units": "arbitrary"
+                  "units": "dataset-native"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/OriginalSignalWindow"
@@ -4690,7 +4683,7 @@
                   "source_kind": "synthetic",
                   "source_name": "tutorial",
                   "source_version": "1",
-                  "units": "arbitrary"
+                  "units": "dataset-native"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/OwnedSignal"

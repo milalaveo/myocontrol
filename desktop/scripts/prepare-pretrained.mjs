@@ -9,25 +9,9 @@ const output = path.join(desktop, 'build/pretrained')
 const args = process.argv.slice(2)
 if (args.length && (args.length !== 2 || args[0] !== '--config'))
   throw new Error('Usage: node scripts/prepare-pretrained.mjs [--config local-config.json]')
-const configPath = args[1] || process.env.MYOCONTROL_PRETRAINED_CONFIG
-const configuration = configPath
-  ? JSON.parse(await readFile(path.resolve(configPath), 'utf8'))
-  : {
-      format: 'myocontrol-pretrained-config-v1',
-      models: [
-        {
-          id: 'local-db2-lda',
-          name: 'DB2 participant 1 - pilot LDA',
-          path: path.join(root, 'data/artifacts/db2-s1-lda-baseline/model.json'),
-          optional: true,
-          source_kind: 'dataset',
-          description:
-            'Existing five-gesture, four-channel DB2 pilot. Offline DB2 replay only; input units are unspecified.',
-          scope:
-            'Within-subject offline DB2 pilot; not a research source package and not validated for BITalino inference or cross-user performance.',
-        },
-      ],
-    }
+const configPath =
+  args[1] || process.env.MYOCONTROL_PRETRAINED_CONFIG || path.join(desktop, 'pretrained.json')
+const configuration = JSON.parse(await readFile(path.resolve(configPath), 'utf8'))
 if (
   configuration.format !== 'myocontrol-pretrained-config-v1' ||
   !Array.isArray(configuration.models) ||
@@ -71,16 +55,19 @@ for (const entry of configuration.models) {
     if (error.code === 'ENOENT' && entry.optional === true) continue
     throw error
   }
-  if (!info.isFile() || info.size > 8 * 1024 * 1024)
+  if (!info.isFile() || info.size > 8_000_000)
     throw new Error('Pretrained model must be JSON of at most 8 MiB')
   const payload = await readFile(source)
-  const model = JSON.parse(payload.toString('utf8'))
+  const packageBody = JSON.parse(payload.toString('utf8'))
+  if (packageBody.format !== 'myocontrol-source-package-v1')
+    throw new Error('A complete source package is required')
+  const model = packageBody.model.artifact
   const config = model.feature_config
   const classes = model.classes
   if (
     !['lda', 'svm', 'mlp'].includes(model.family) ||
     !config ||
-    ![2, 4].includes(config.channels) ||
+    config.channels !== 4 ||
     !Array.isArray(classes) ||
     classes.length < 2 ||
     classes.length > 50 ||
@@ -122,5 +109,5 @@ for (const name of await readdir(output))
   )
     await rm(path.join(output, name))
 console.log(
-  `Prepared ${catalog.models.length} optional pretrained models; built-in LDA/SVM/MLP are supplied by the runtime.`,
+  `Prepared ${catalog.models.length} trained source packages; no synthetic built-ins are enabled.`,
 )

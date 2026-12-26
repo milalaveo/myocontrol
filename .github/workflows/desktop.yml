@@ -56,6 +56,11 @@ jobs:
           architecture: ${{ matrix.arch }}
       - run: npm ci
       - run: npm run setup:runtime
+      - name: Install research test dependencies
+        run: |
+          $python = if ($IsWindows) { '../local-runtime/.venv/Scripts/python.exe' } else { '../local-runtime/.venv/bin/python' }
+          & $python -m pip install scipy==1.17.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Runtime tests
         run: |
           $env:PYTHONPATH='../local-runtime'

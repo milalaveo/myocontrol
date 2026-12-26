@@ -1,0 +1,22 @@
+{
+  "classes": [
+    "rest",
+    "fist",
+    "finger_spread",
+    "wrist_flexion",
+    "wrist_extension"
+  ],
+  "seed": 7,
+  "primary": "H K=2 personalised - target_only Macro-F1",
+  "bootstrap_unit": "subject",
+  "test_repetitions": [
+    5,
+    6
+  ],
+  "calibration_repetitions": [
+    2,
+    3,
+    4
+  ],
+  "baseline_repetition": 1
+}

@@ -26,13 +26,18 @@ class CloudLibraryTests(unittest.TestCase):
         self.identifier = str(uuid.uuid4())
         self.metadata = {
             "sample_rate_hz": 1000.0,
-            "channel_map": [0, 1],
+            "channel_map": [0, 1, 2, 3],
             "units": "ADC counts",
             "source_kind": "device",
             "source_name": "BITalino",
             "source_version": "test",
         }
-        self.samples = [[500.0, 501.0], [502.0, 503.0], [504.0, 505.0], [506.0, 507.0]]
+        self.samples = [
+            [500.0, 501.0, 502.0, 503.0],
+            [502.0, 503.0, 504.0, 505.0],
+            [504.0, 505.0, 506.0, 507.0],
+            [506.0, 507.0, 508.0, 509.0],
+        ]
         self.detail = {
             **self.metadata,
             "id": self.identifier,

@@ -1,3 +1,5 @@
+> Historical ingestion notes. The supported workflow is [DB2_FOUR_CHANNEL.md](DB2_FOUR_CHANNEL.md). The two-channel trainer is archived and is not included in the desktop catalog.
+
 # Ninapro DB2 ingestion pilot
 
 ## Accepted execution and publication context

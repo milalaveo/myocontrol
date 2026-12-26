@@ -1,0 +1,10 @@
+{
+  "comparison": "exact equality of all numerical parameters, sufficient statistics, pools and feature recipes; run provenance excluded",
+  "models": {
+    "db2-linear-svm-4ch": true,
+    "db2-mlp-4ch": true,
+    "db2-relative-rms-lda-4ch": true,
+    "db2-td-lda-4ch": true,
+    "db2-two-stage-lda-4ch": true
+  }
+}

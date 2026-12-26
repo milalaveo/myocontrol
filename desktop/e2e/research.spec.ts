@@ -1,3 +1,4 @@
+import { seedResearch } from './seed'
 import { test, expect, _electron as electron } from '@playwright/test'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -26,20 +27,13 @@ test('labelled demo runs without a device, preserves evaluated models and opens 
           }
         : { args: ['.'], env },
     )
+  seedResearch(profile)
   let application = await launch()
   try {
     let page = await application.firstWindow()
     await expect(page.getByText('Runtime connected', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'No experiments yet' })).toBeVisible()
-    await page.getByRole('button', { name: 'Prepare demo dataset', exact: true }).click()
-    // Cold CI disks can still be writing the 39 demo recordings after the click returns.
-    // Wait for this operation (including the parent recording-library refresh), then
-    // retain the normal assertions for errors and the actual experiment controls.
-    await expect(
-      page.getByRole('button', { name: 'Prepare demo dataset', exact: true }),
-    ).toBeEnabled({ timeout: 30000 })
-    await expect(page.locator('.cds--inline-notification--error')).toHaveCount(0)
+    await page.getByRole('button', { name: 'New experiment', exact: true }).click()
     await expect(page.getByLabel('Saved dataset', { exact: true })).toBeVisible()
     await page.getByLabel('Experiment name (optional)').fill('Offline target-only pilot')
     await page.getByLabel('Calibration repetitions per gesture', { exact: true }).selectOption('1')
@@ -57,11 +51,50 @@ test('labelled demo runs without a device, preserves evaluated models and opens 
         (item) => item.model_id === run?.model_id && item.metrics.test_windows > 0,
       ),
     ).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const viewExperiment = page
+      .getByRole('row')
+      .filter({ hasText: 'Offline target-only pilot' })
+      .getByRole('button', { name: 'View experiment', exact: true })
+      .first()
+    await viewExperiment.scrollIntoViewIfNeeded()
+    const listScroll = await page.evaluate(() => window.scrollY)
+    await viewExperiment.click()
+    const experimentDialog = page.getByRole('dialog', {
+      name: /^Offline target-only pilot/,
+    })
+    await expect(experimentDialog).toBeVisible()
+    await expect(experimentDialog).toBeInViewport()
+    await expect(page.locator('.research-detail-modal')).toHaveCSS('opacity', '1')
+    await experimentDialog.getByText(/^Frozen dataset:/).click()
+    await experimentDialog
+      .getByRole('button', { name: 'Visualize member', exact: true })
+      .first()
+      .click()
+    await expect(
+      page.getByRole('dialog', { name: 'Recording visualization', exact: true }),
+    ).toBeVisible()
+    await page
+      .getByRole('dialog', { name: 'Recording visualization', exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
+      .click()
+    await expect(experimentDialog).toBeVisible()
+    await expect(experimentDialog).toBeInViewport()
+    await expect(page.locator('.research-detail-modal')).toHaveCSS('opacity', '1')
+    await experimentDialog.locator('.cds--modal-content').evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    expect(await page.evaluate(() => window.scrollY)).toBe(listScroll)
+    await page.screenshot({ path: 'test-results/experiment-overlay.png' })
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(viewExperiment).toBeFocused()
     await page.getByRole('button', { name: 'Models', exact: true }).click()
     await expect(page.getByRole('caption')).toHaveText('Saved models')
     const targetModel = page.getByRole('row').filter({ hasText: 'Offline target-only pilot' })
     await targetModel.getByRole('button', { name: 'Use model', exact: true }).click()
-    await expect(page.getByLabel('Channels', { exact: true })).toHaveValue('2')
+    await expect(page.getByLabel('Channels', { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Results', exact: true }).click()
     await page.getByRole('button', { name: 'View result', exact: true }).first().click()
     await expect(page.getByRole('caption').filter({ hasText: 'Confusion matrix' })).toBeVisible()
@@ -76,6 +109,7 @@ test('labelled demo runs without a device, preserves evaluated models and opens 
     if (process.env.MYOCONTROL_E2E_SCREENSHOTS === '1') {
       await page.screenshot({ path: 'test-results/research-demo.png' })
     }
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
     await page.getByRole('button', { name: 'Recordings', exact: true }).click()
     await page.getByRole('button', { name: 'Visualize', exact: true }).first().click()
     await expect(page.getByRole('dialog', { name: 'Recording visualization' })).toBeVisible()
@@ -104,7 +138,7 @@ test('labelled demo runs without a device, preserves evaluated models and opens 
       .getAttribute('value')
     expect(targetGroup).toBeTruthy()
     await groupSelect.selectOption(targetGroup!)
-    for (const gesture of ['rest', 'fist', 'finger spread']) {
+    for (const gesture of ['rest', 'fist', 'finger spread', 'wrist flexion', 'wrist extension']) {
       const rows = builder.getByRole('row', { name: new RegExp(`^${gesture} `) })
       await rows.first().getByRole('combobox').selectOption('calibration')
       await rows.last().getByRole('combobox').selectOption('test')

@@ -43,7 +43,7 @@ def read_signal(path, include_document=False):
         or not 1 <= rate <= 100000
     ):
         raise ValueError("Invalid sample rate")
-    channels = body.get("channel_map", DEFAULT_CHANNELS)
+    channels = body.get("channel_map")
     if (
         not isinstance(channels, list)
         or not 1 <= len(channels) <= 6
@@ -69,6 +69,9 @@ def read_signal(path, include_document=False):
             or not 1 <= len(metadata[key].strip()) <= 120
         ):
             raise ValueError(f"Invalid {key}")
+    from .four_channel import require_four_channel
+
+    require_four_channel(metadata)
     return (metadata, samples, body) if include_document else (metadata, samples)
 
 

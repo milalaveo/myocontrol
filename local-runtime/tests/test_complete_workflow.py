@@ -1,3 +1,4 @@
+from four_channel_support import prepare_fixture
 import copy
 import json
 from pathlib import Path
@@ -17,7 +18,7 @@ class CompleteWorkflowTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.store = Store(self.temporary.name)
         self.service = ResearchService(self.store)
-        self.library = self.service.prepare_demo()
+        self.library = prepare_fixture(self.service)
         self.dataset = self.library["datasets"][0]
 
     def test_all_families_and_conditions_run_without_hardware_on_same_frozen_test(self):
@@ -79,7 +80,7 @@ class CompleteWorkflowTests(unittest.TestCase):
         outcome = self.service.run(self.dataset["id"], "target_only")
         with tempfile.TemporaryDirectory() as profile:
             other = ResearchService(Store(profile))
-            data = other.prepare_demo()["datasets"][0]
+            data = prepare_fixture(other)["datasets"][0]
             imported = other.register_model_artifact(
                 outcome["model"]["artifact"], "Imported pilot"
             )

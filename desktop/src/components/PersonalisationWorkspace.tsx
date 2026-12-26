@@ -1,3 +1,6 @@
+import ModelPaths, { type LearningPath } from './ModelPaths'
+import HelpTip from './HelpTip'
+import RestReferenceControls from './RestReferenceControls'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Accordion,
@@ -31,6 +34,9 @@ import { compatibleModel } from './ResearchSetup'
 import './personalisation-workspace.scss'
 
 export type PersonalisationWorkspaceProps = {
+  path?: LearningPath
+  onPathChange?: (path: LearningPath) => void
+  status: Status | null
   address: string
   participant: string
   channels: number
@@ -43,16 +49,22 @@ export type PersonalisationWorkspaceProps = {
   onRateChange: (value: number) => void
   onAction: (operation: () => Promise<unknown>) => Promise<void>
   onChooseModel: () => void
+  onReadyModel?: () => void
   onOpenExperiments: (datasetId?: string) => void
   onUseModel?: (model: NonNullable<Status['model']>) => void
   onInspect?: (recording: Recording) => void
 }
 
-const gestures = ['rest', 'fist', 'finger_spread']
+const gestures = ['rest', 'fist', 'finger_spread', 'wrist_flexion', 'wrist_extension']
 const message = (error: unknown) =>
-  error instanceof Error ? error.message : 'The operation could not be completed'
+  error instanceof Error
+    ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')
+    : 'The operation could not be completed'
 
 export default function PersonalisationWorkspace({
+  status,
+  path = 'personalised',
+  onPathChange,
   address,
   participant,
   channels,
@@ -65,10 +77,12 @@ export default function PersonalisationWorkspace({
   onRateChange,
   onAction,
   onChooseModel,
+  onReadyModel,
   onOpenExperiments,
   onUseModel,
   onInspect,
 }: PersonalisationWorkspaceProps) {
+  const targetOnly = path === 'target_only'
   const [library, setLibrary] = useState<ResearchLibrary>(emptyResearch)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -131,7 +145,8 @@ export default function PersonalisationWorkspace({
     const contract = model.feature_contract
     return (
       model.source_kind !== 'synthetic' &&
-      contract.units === 'ADC counts' &&
+      (contract.units === 'ADC counts' ||
+        ['window-normalized', 'relative-log-rms'].includes(String(contract.units))) &&
       contract.channels === channels &&
       contract.sample_rate_hz === rate &&
       JSON.stringify(contract.channel_map) ===
@@ -149,6 +164,14 @@ export default function PersonalisationWorkspace({
   const selectedBudget = budgets.includes(Number(budget)) ? Number(budget) : budgets[0]
   const busy = disabled || working
   const target = dataMode === 'saved' ? dataset?.participant_key : participant.trim()
+  const needsRest =
+    !targetOnly &&
+    !!source &&
+    (!!source.artifact?.components || source.feature_contract.version === 'relative-log-rms-4ch-v1')
+  const restReady =
+    !!status?.rest_reference &&
+    status.rest_reference.participant_key === target &&
+    status.rest_reference.device === address.trim()
 
   const useDataset = (id?: string) => {
     if (!id) return
@@ -162,8 +185,11 @@ export default function PersonalisationWorkspace({
     <section className="personalisation-workspace" aria-label="Personalisation workspace">
       <header className="personalisation-heading">
         <div>
-          <h2>Adapt a model to a participant</h2>
-          <p>Adapt a source model to a participant, then measure it on separate test recordings.</p>
+          <h2>{targetOnly ? 'Train on my recordings' : 'Personalise a ready-made model'}</h2>
+          <p>
+            One guided session. Separate calibration and test recordings. A saved model you can use
+            live.
+          </p>
         </div>
         <Button
           kind="ghost"
@@ -176,63 +202,31 @@ export default function PersonalisationWorkspace({
         </Button>
       </header>
 
-      {dataMode === 'device' && (
-        <Tile className="personalisation-context">
-          <div className="personalisation-context__fields">
-            <TextInput
-              id="personalisation-participant"
-              labelText="Participant for new recordings"
-              placeholder="Participant code"
-              value={participant}
-              maxLength={100}
-              disabled={busy}
-              onChange={(event) => onParticipantChange(event.target.value)}
-              helperText="Use a pseudonym, without personal details."
-            />
-            <SensorPicker address={address} onChange={onAddressChange} disabled={busy} />
-          </div>
-          <Accordion size="sm">
-            <AccordionItem title={`Signal settings · ${channels} channels · ${rate} Hz`}>
-              <div className="personalisation-signal-settings">
-                <Select
-                  id="personalisation-channels"
-                  labelText="BITalino channels"
-                  value={String(channels)}
-                  disabled={busy}
-                  onChange={(event) => onChannelsChange(Number(event.target.value))}
-                >
-                  {[2, 4].map((count) => (
-                    <SelectItem
-                      key={count}
-                      value={String(count)}
-                      text={`${count} channels · A1–A${count}`}
-                    />
-                  ))}
-                </Select>
-                <Select
-                  id="personalisation-rate"
-                  labelText="Sample rate"
-                  value={String(rate)}
-                  disabled={busy}
-                  onChange={(event) => onRateChange(Number(event.target.value))}
-                >
-                  {rate !== 1000 && (
-                    <SelectItem
-                      value={String(rate)}
-                      text={`${rate} Hz · unsupported for this protocol`}
-                    />
-                  )}
-                  <SelectItem value="1000" text="1000 Hz" />
-                </Select>
-              </div>
-              <p className="description">
-                Guided sessions use rest, fist and finger spread with two or four channels at 1000
-                Hz. Other gesture protocols require a separately prepared dataset.
-              </p>
-            </AccordionItem>
-          </Accordion>
-        </Tile>
-      )}
+      <details className="workflow-alternatives">
+        <summary>Change training approach</summary>
+        <ModelPaths
+          onReady={onReadyModel ?? onChooseModel}
+          onLearn={(next) => {
+            onPathChange?.(next)
+            setOutput(null)
+          }}
+          selected={path}
+          disabled={busy}
+        />
+      </details>
+      <p className="workflow-next" role="status">
+        {output
+          ? 'Model saved. Use it live or inspect the test results.'
+          : !dataset
+            ? 'Next: record a guided session or choose saved recordings.'
+            : targetOnly
+              ? 'Next: train using your calibration only. Your test recordings stay separate.'
+              : !source
+                ? 'Next: choose the ready-made model to adapt.'
+                : needsRest && !restReady
+                  ? 'Next: record and confirm 10 seconds of separate rest below.'
+                  : 'Next: run personalisation and review the test results.'}
+      </p>
       {error && (
         <InlineNotification
           kind="error"
@@ -294,8 +288,8 @@ export default function PersonalisationWorkspace({
               </p>
             ) : (
               <p className="description">
-                Choose or build a labelled dataset in Experiments. Demo recordings work without a
-                connected sensor.
+                Choose a saved session, or record a new one. The same session can be used for
+                target-only training and personalisation.
               </p>
             )}
             <Button
@@ -310,106 +304,165 @@ export default function PersonalisationWorkspace({
         )}
       </Tile>
 
-      <dl className="personalisation-summary" aria-label="Personalisation choices">
-        <div>
-          <dt>Target participant</dt>
-          <dd>
-            {target || (dataMode === 'saved' ? 'Choose a dataset' : 'Enter a participant code')}
-          </dd>
-        </div>
-        <div>
-          <dt>Source model</dt>
-          <dd>{source?.name ?? 'Choose a source model'}</dd>
-        </div>
-        <div>
-          <dt>Output</dt>
-          <dd>{output?.model.name ?? 'New personalised model and fixed-test result'}</dd>
-        </div>
-      </dl>
-
-      <Tile className="personalisation-step">
-        <div className="personalisation-step__heading">
-          <span className="personalisation-step__number">2</span>
-          <h2>Choose a source model</h2>
-        </div>
-        <p className="description">
-          Choose a model with known source training and adaptation material that matches the target
-          signal contract.
-        </p>
-        <Select
-          id="personalisation-source"
-          labelText="Source model"
-          value={source?.id ?? ''}
-          disabled={busy || loading}
-          onChange={(event) => {
-            setSourceId(event.target.value)
-            setOutput(null)
-          }}
-        >
-          <SelectItem
-            value=""
-            text={
-              sources.length ? 'Choose a compatible source model' : 'No compatible source model'
-            }
-          />
-          {sources.map((model) => (
-            <SelectItem
-              key={model.id}
-              value={model.id}
-              text={`${model.name} · ${model.family.toUpperCase()} · ${model.source_kind}`}
+      {dataMode === 'device' && (
+        <Tile className="personalisation-context">
+          <div className="personalisation-context__fields">
+            <TextInput
+              id="personalisation-participant"
+              labelText="Participant for new recordings"
+              placeholder="Participant code"
+              value={participant}
+              maxLength={100}
+              disabled={busy}
+              onChange={(event) => onParticipantChange(event.target.value)}
+              helperText="Use a pseudonym, without personal details."
             />
-          ))}
-        </Select>
-        {source && (
-          <p className="description">
-            {source.classes.map(gestureName).join(' · ')}.{' '}
-            {source.source_kind === 'synthetic'
-              ? 'Synthetic source for compatible demo data.'
-              : 'Compatible signal settings; performance on this participant is measured by the test.'}
-          </p>
-        )}
-        {dataMode === 'device' && !sources.length && (
-          <p className="description">
-            Built-in synthetic models are for demo recordings. A live BITalino session needs a
-            source package trained with matching ADC units, channels and features.
-          </p>
-        )}
-        <div className="personalisation-actions">
-          <Button
-            kind="tertiary"
-            size="sm"
-            renderIcon={Add}
-            disabled={busy}
-            onClick={() =>
-              void onAction(async () => {
-                setError('')
-                try {
-                  const imported = await window.myocontrol.importResearchPackage()
-                  await refresh()
-                  if (
-                    imported &&
-                    typeof imported === 'object' &&
-                    'id' in imported &&
-                    typeof imported.id === 'string'
-                  )
-                    setSourceId(imported.id)
-                  setOutput(null)
-                } catch (failure) {
-                  setError(message(failure))
+            <SensorPicker address={address} onChange={onAddressChange} disabled={busy} />
+          </div>
+          <Accordion size="sm">
+            <AccordionItem title={`Signal settings · ${channels} channels · ${rate} Hz`}>
+              <div className="personalisation-signal-settings">
+                <p>4 channels / A1-A4 / 1000 Hz</p>
+              </div>
+              <p className="description">
+                Guided sessions use rest, fist, finger spread, wrist flexion and wrist extension
+                with four physical channels at 1000 Hz. Other gesture protocols require a separately
+                prepared dataset.
+              </p>
+            </AccordionItem>
+          </Accordion>
+        </Tile>
+      )}
+      <details className="workflow-alternatives">
+        <summary>Review training setup</summary>
+        <dl className="personalisation-summary" aria-label="Personalisation choices">
+          <div>
+            <dt>Target participant</dt>
+            <dd>
+              {target || (dataMode === 'saved' ? 'Choose a dataset' : 'Enter a participant code')}
+            </dd>
+          </div>
+          <div>
+            <dt>Source model</dt>
+            <dd>
+              {targetOnly
+                ? 'Not used — your recordings only'
+                : (source?.name ?? 'Choose a source model')}
+            </dd>
+          </div>
+          <div>
+            <dt>Output</dt>
+            <dd>{output?.model.name ?? 'New saved model and separate test result'}</dd>
+          </div>
+        </dl>
+      </details>
+
+      {!targetOnly && (
+        <>
+          <Tile className="personalisation-step">
+            <div className="personalisation-step__heading">
+              <span className="personalisation-step__number">2</span>
+              <h2>Choose a source model</h2>
+            </div>
+            <p className="description">
+              Choose a model with known source training and adaptation material that matches the
+              target signal contract.
+            </p>
+            <Select
+              id="personalisation-source"
+              labelText="Source model"
+              value={source?.id ?? ''}
+              disabled={busy || loading}
+              onChange={(event) => {
+                setSourceId(event.target.value)
+                setOutput(null)
+              }}
+            >
+              <SelectItem
+                value=""
+                text={
+                  sources.length ? 'Choose a compatible source model' : 'No compatible source model'
                 }
-              })
-            }
-          >
-            Import source package
-          </Button>
-          <Button kind="ghost" size="sm" disabled={busy} onClick={onChooseModel}>
-            Choose ready-made source
-          </Button>
-        </div>
-        <p className="description">
-          Source packages include the training history and the material needed for adaptation.
-        </p>
-      </Tile>
+              />
+              {sources.map((model) => (
+                <SelectItem
+                  key={model.id}
+                  value={model.id}
+                  text={`${model.name} · ${model.family.toUpperCase()} · ${model.source_kind}`}
+                />
+              ))}
+            </Select>
+            {source && (
+              <p className="description">
+                {source.classes.map(gestureName).join(' · ')}.{' '}
+                {source.source_kind === 'synthetic'
+                  ? 'Synthetic source for compatible demo data.'
+                  : 'Compatible signal settings; performance on this participant is measured by the test.'}
+              </p>
+            )}
+            {dataMode === 'device' && !sources.length && (
+              <p className="description">
+                Choose a ready-made DB2 model below to make it available for adaptation, or import a
+                compatible source package.
+              </p>
+            )}
+            <div className="personalisation-actions">
+              <Button
+                kind="tertiary"
+                size="sm"
+                renderIcon={Add}
+                disabled={busy}
+                onClick={() =>
+                  void onAction(async () => {
+                    setError('')
+                    try {
+                      const imported = await window.myocontrol.importResearchPackage()
+                      await refresh()
+                      if (
+                        imported &&
+                        typeof imported === 'object' &&
+                        'id' in imported &&
+                        typeof imported.id === 'string'
+                      )
+                        setSourceId(imported.id)
+                      setOutput(null)
+                    } catch (failure) {
+                      setError(message(failure))
+                    }
+                  })
+                }
+              >
+                Import source package
+              </Button>
+              <Button kind="ghost" size="sm" disabled={busy} onClick={onChooseModel}>
+                Choose ready-made source
+              </Button>
+            </div>
+            <p className="description">
+              Source packages include the training history and the material needed for adaptation.
+            </p>
+          </Tile>
+        </>
+      )}
+
+      {needsRest && target && (
+        <Tile className="personalisation-step">
+          <h2>Record separate rest before personalisation</h2>
+          <p>
+            This model needs 10 seconds with your hand relaxed. This is separate from the rest
+            gesture in calibration and test recordings. Participant: <strong>{target}</strong>.
+          </p>
+          {dataMode === 'saved' && (
+            <SensorPicker address={address} onChange={onAddressChange} disabled={busy} />
+          )}
+          <RestReferenceControls
+            participant={target}
+            address={address}
+            status={status}
+            disabled={busy}
+          />
+        </Tile>
+      )}
 
       {dataMode === 'device' && (
         <GuidedCalibration
@@ -427,12 +480,17 @@ export default function PersonalisationWorkspace({
 
       <Tile className="personalisation-step">
         <div className="personalisation-step__heading">
-          <span className="personalisation-step__number">3</span>
-          <h2>Adapt and evaluate</h2>
+          <span className="personalisation-step__number">{targetOnly ? '2' : '3'}</span>
+          <h2>{targetOnly ? 'Train and evaluate' : 'Adapt and evaluate'}</h2>
+          <HelpTip label="Why separate test recordings?">
+            Calibration recordings teach the model. Test recordings are used only to measure it.
+            Compare models on the same saved dataset and calibration budget.
+          </HelpTip>
         </div>
         <p className="description">
-          Recording data does not adapt a model. This step saves a new personalised model and
-          evaluates it on the dataset’s fixed test repetitions.
+          This step saves a new model automatically and measures it on the fixed test recordings. A
+          higher score is not guaranteed. Target-only uses LDA; other algorithms are available in
+          Experiments.
         </p>
         {dataMode !== 'saved' || !dataset ? (
           <p>Finish recording and choose its saved dataset, or select an existing dataset above.</p>
@@ -440,7 +498,7 @@ export default function PersonalisationWorkspace({
           <Form
             onSubmit={(event) => {
               event.preventDefault()
-              if (!source || !selectedBudget) return
+              if ((!targetOnly && !source) || !selectedBudget || (needsRest && !restReady)) return
               void onAction(async () => {
                 setWorking(true)
                 setError('')
@@ -451,11 +509,13 @@ export default function PersonalisationWorkspace({
                     result: ResearchResult
                   }>('run_research', {
                     dataset_id: dataset.id,
-                    source_model_id: source.id,
-                    family: source.family,
-                    condition: 'personalised',
+                    ...(!targetOnly && source ? { source_model_id: source.id } : {}),
+                    family: targetOnly ? 'lda' : source!.family,
+                    condition: path,
                     budget: selectedBudget,
-                    ...(name.trim() ? { name: name.trim() } : {}),
+                    name:
+                      name.trim() ||
+                      `${target} · ${targetOnly ? 'My recordings' : 'Personalised'} · K=${selectedBudget}`,
                   })
                   setOutput(completed)
                   await refresh()
@@ -490,18 +550,34 @@ export default function PersonalisationWorkspace({
             </div>
             <p className="personalisation-target">
               Target: <strong>{target}</strong> · Source:{' '}
-              <strong>{source?.name ?? 'Choose a source model'}</strong> · {selectedBudget ?? 0}{' '}
-              calibration repetitions per gesture. Test repetitions remain separate.
+              <strong>
+                {targetOnly
+                  ? 'Your recordings only (LDA)'
+                  : (source?.name ?? 'Choose a source model')}
+              </strong>{' '}
+              · {selectedBudget ?? 0} calibration repetitions per gesture. Test repetitions remain
+              separate.
             </p>
             <Button
               type="submit"
               size="sm"
               renderIcon={Play}
-              disabled={busy || !source || !selectedBudget}
+              disabled={
+                busy || (!targetOnly && !source) || !selectedBudget || (needsRest && !restReady)
+              }
             >
-              {working ? 'Running personalisation…' : 'Run personalisation'}
+              {working
+                ? 'Training and checking…'
+                : targetOnly
+                  ? 'Train and save model'
+                  : 'Run personalisation'}
             </Button>
           </Form>
+        )}
+        {needsRest && !restReady && (
+          <p role="status">
+            Record and confirm a separate 10-second rest reference above to enable personalisation.
+          </p>
         )}
         {working && (
           <InlineLoading description="Adapting the model and evaluating the fixed test…" />
@@ -509,6 +585,10 @@ export default function PersonalisationWorkspace({
         {output && (
           <div className="personalisation-output" role="status">
             <Tag type="green">Saved locally</Tag>
+            <p>
+              Your model is available in Choose model → Saved models. Selecting it does not start
+              the sensor.
+            </p>
             <h3>{output.model.name}</h3>
             <p>
               {output.model.family.toUpperCase()} · {output.result.target_participant_key} ·
@@ -528,7 +608,7 @@ export default function PersonalisationWorkspace({
               </Button>
               {onUseModel && (
                 <Button
-                  kind="ghost"
+                  kind="primary"
                   size="sm"
                   disabled={busy}
                   onClick={() =>
@@ -540,7 +620,7 @@ export default function PersonalisationWorkspace({
                     })
                   }
                 >
-                  Use personalised model
+                  Use in live recognition
                 </Button>
               )}
             </div>

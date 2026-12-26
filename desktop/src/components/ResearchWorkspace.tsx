@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Button,
   CodeSnippet,
   InlineLoading,
   InlineNotification,
   Pagination,
+  Modal,
   TextInput,
   Tag,
   Tile,
@@ -16,18 +17,21 @@ import {
   gestureName,
   percentage,
   modelConditionName,
-  isTargetDataset,
+  isEvaluationDataset,
   type ResearchLibrary,
   type ResearchPage,
 } from '../research'
 import ResearchMetrics from './ResearchMetrics'
 import DatasetBuilder from './DatasetBuilder'
 import ResearchSetup from './ResearchSetup'
+import NewSessionEvaluation from './NewSessionEvaluation'
 import { readLibraryPages } from '../library-pages'
 import type { Recording, Status, SyncStatus } from '../types'
 
 type Props = {
+  status?: Status | null
   page: ResearchPage
+  inspectionOpen?: boolean
   initialDatasetId?: string
   disabled: boolean
   sync: SyncStatus
@@ -43,7 +47,9 @@ const failureMessage = (failure: unknown) =>
 
 export default function ResearchWorkspace({
   page,
+  status = null,
   initialDatasetId = '',
+  inspectionOpen = false,
   disabled,
   sync,
   recordings,
@@ -55,12 +61,30 @@ export default function ResearchWorkspace({
   const [library, setLibrary] = useState<ResearchLibrary>(emptyResearch)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [newSession, setNewSession] = useState(false)
   const [creating, setCreating] = useState(!!initialDatasetId)
   const [preparingDemo, setPreparingDemo] = useState(false)
   const [buildingDataset, setBuildingDataset] = useState(false)
   const [datasetId, setDatasetId] = useState(initialDatasetId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null)
+  const detailTrigger = useRef<HTMLButtonElement | null>(null)
+  const closeDetails = () => {
+    setSelectedId(null)
+    window.requestAnimationFrame(() => detailTrigger.current?.focus({ preventScroll: true }))
+  }
+  useEffect(() => {
+    if (!selectedId || inspectionOpen) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      closeDetails()
+    }
+    document.addEventListener('keydown', onEscape, true)
+    return () => document.removeEventListener('keydown', onEscape, true)
+  }, [selectedId, inspectionOpen])
+  const [detailError, setDetailError] = useState('')
   const [detailLoading, setDetailLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [listPage, setListPage] = useState(1)
@@ -68,7 +92,7 @@ export default function ResearchWorkspace({
   const collection = page === 'Experiments' ? 'runs' : page === 'Models' ? 'models' : 'results'
   const localRecordingIds = new Set(recordings.map((recording) => recording.id))
   const operationalDatasets = library.datasets
-    .filter(isTargetDataset)
+    .filter(isEvaluationDataset)
     .filter((item) => item.recording_ids.every((id) => localRecordingIds.has(id)))
   const dataset =
     operationalDatasets.find((item) => item.id === datasetId) ?? operationalDatasets[0]
@@ -123,6 +147,7 @@ export default function ResearchWorkspace({
     if (!selectedId) return
     let current = true
     setDetailLoading(true)
+    setDetailError('')
     setDetail(null)
     void window.myocontrol
       .request<Record<string, unknown>>('research_detail', { collection, id: selectedId })
@@ -130,7 +155,7 @@ export default function ResearchWorkspace({
         if (current) setDetail(next)
       })
       .catch((failure) => {
-        if (current) setError(failureMessage(failure))
+        if (current) setDetailError(failureMessage(failure))
       })
       .finally(() => {
         if (current) setDetailLoading(false)
@@ -140,18 +165,6 @@ export default function ResearchWorkspace({
     }
   }, [collection, selectedId])
 
-  const prepareDemo = () =>
-    onAction(async () => {
-      setPreparingDemo(true)
-      try {
-        await window.myocontrol.request('prepare_demo')
-        const next = await refresh()
-        setDatasetId(next.datasets[0]?.id ?? '')
-        setCreating(true)
-      } finally {
-        setPreparingDemo(false)
-      }
-    })
   const models = new Map(library.models.map((model) => [model.id, model]))
   const datasets = new Map(library.datasets.map((item) => [item.id, item]))
   const selectedRun = library.runs.find((run) => run.id === selectedId)
@@ -224,6 +237,9 @@ export default function ResearchWorkspace({
         </Button>
         {page === 'Experiments' && (
           <>
+            <Button disabled={disabled || loading} onClick={() => setNewSession(true)}>
+              Test models in a new session
+            </Button>
             <Button
               size="sm"
               renderIcon={Add}
@@ -232,14 +248,7 @@ export default function ResearchWorkspace({
             >
               New experiment
             </Button>
-            <Button
-              size="sm"
-              kind="tertiary"
-              disabled={disabled || loading || preparingDemo}
-              onClick={() => void prepareDemo()}
-            >
-              Prepare demo dataset
-            </Button>
+
             <Button
               size="sm"
               kind="ghost"
@@ -307,6 +316,27 @@ export default function ResearchWorkspace({
           }}
         />
       )}
+      {newSession && (
+        <Modal
+          open
+          passiveModal
+          size="lg"
+          modalHeading="Test models in a new session"
+          preventCloseOnClickOutside
+          onRequestClose={() => {
+            if (!disabled) setNewSession(false)
+          }}
+        >
+          <NewSessionEvaluation
+            library={library}
+            status={status}
+            disabled={disabled}
+            recordings={recordings}
+            onAction={onAction}
+            onSaved={refresh}
+          />
+        </Modal>
+      )}
       {!loading && !error && library[collection].length === 0 && (
         <Tile className="research-empty">
           <h2>No {page.toLowerCase()} yet</h2>
@@ -356,7 +386,9 @@ export default function ResearchWorkspace({
                       <small>{new Date(run.created_at).toLocaleString()}</small>
                     </td>
                     <td>
-                      {run.target_participant_key ?? 'Source participants'}
+                      {run.target_participant_key ??
+                        datasets.get(run.dataset_id)?.participant_key ??
+                        'Source participants'}
                       <small>{datasets.get(run.dataset_id)?.name ?? 'Saved dataset'}</small>
                     </td>
                     <td>
@@ -381,7 +413,14 @@ export default function ResearchWorkspace({
                       </Tag>
                     </td>
                     <td>
-                      <Button size="sm" kind="ghost" onClick={() => setSelectedId(run.id)}>
+                      <Button
+                        size="sm"
+                        kind="ghost"
+                        onClick={(event) => {
+                          detailTrigger.current = event.currentTarget
+                          setSelectedId(run.id)
+                        }}
+                      >
                         View experiment
                       </Button>
                     </td>
@@ -411,7 +450,14 @@ export default function ResearchWorkspace({
                     </td>
                     <td>
                       <div className="row-actions">
-                        <Button size="sm" kind="ghost" onClick={() => setSelectedId(model.id)}>
+                        <Button
+                          size="sm"
+                          kind="ghost"
+                          onClick={(event) => {
+                            detailTrigger.current = event.currentTarget
+                            setSelectedId(model.id)
+                          }}
+                        >
                           View model
                         </Button>
                         <Button
@@ -472,7 +518,14 @@ export default function ResearchWorkspace({
                       <small>{publicationName(result.run_id)}</small>
                     </td>
                     <td>
-                      <Button size="sm" kind="ghost" onClick={() => setSelectedId(result.id)}>
+                      <Button
+                        size="sm"
+                        kind="ghost"
+                        onClick={(event) => {
+                          detailTrigger.current = event.currentTarget
+                          setSelectedId(result.id)
+                        }}
+                      >
                         View result
                       </Button>
                     </td>
@@ -493,157 +546,170 @@ export default function ResearchWorkspace({
         </div>
       )}
       {selectedId && (
-        <Tile className="research-detail" aria-label="Research details">
-          <div className="section-heading">
-            <h2>
-              {selectedRun?.name ??
-                selectedModel?.name ??
-                (selectedResult
-                  ? `${models.get(selectedResult.model_id)?.name ?? 'Model'} evaluation`
-                  : 'Saved research')}
-            </h2>
-            <Button kind="ghost" size="sm" onClick={() => setSelectedId(null)}>
-              Close details
-            </Button>
-          </div>
-          {detailLoading && <InlineLoading description="Loading details…" />}
-          {selectedRun?.error && (
-            <InlineNotification
-              kind="error"
-              title="Experiment did not complete"
-              subtitle={selectedRun.error}
-              hideCloseButton
-            />
-          )}
-          {(selectedRun?.source_kind ??
-            selectedModel?.source_kind ??
-            selectedResult?.source_kind) === 'synthetic' && (
-            <p className="description">
-              <Tag type="purple">Synthetic demo</Tag> These scores demonstrate the workflow; they do
-              not measure recognition quality on real EMG.
-            </p>
-          )}
-          {selectedModel && (
-            <p className="description">
-              {selectedModel.family.toUpperCase()} · {modelConditionName(selectedModel)} ·{' '}
-              {selectedModel.classes.map(gestureName).join(', ')}
-            </p>
-          )}
-          {selectedMetrics && (
-            <>
+        <Modal
+          open={!inspectionOpen}
+          passiveModal
+          size="lg"
+          className="research-detail-modal"
+          modalHeading={
+            selectedRun?.name ??
+            selectedModel?.name ??
+            (selectedResult
+              ? `${models.get(selectedResult.model_id)?.name ?? 'Model'} evaluation`
+              : 'Saved research')
+          }
+          selectorPrimaryFocus=".cds--modal-close"
+          preventCloseOnClickOutside
+          onRequestClose={closeDetails}
+        >
+          <div className="research-detail" aria-label="Research details">
+            {detailError && (
+              <InlineNotification
+                kind="error"
+                title="Could not load details"
+                subtitle={detailError}
+                hideCloseButton
+              />
+            )}
+            {detailLoading && <InlineLoading description="Loading details…" />}
+            {selectedRun?.error && (
+              <InlineNotification
+                kind="error"
+                title="Experiment did not complete"
+                subtitle={selectedRun.error}
+                hideCloseButton
+              />
+            )}
+            {(selectedRun?.source_kind ??
+              selectedModel?.source_kind ??
+              selectedResult?.source_kind) === 'synthetic' && (
               <p className="description">
-                {selectedEvaluation?.scope ??
-                  (selectedDataset?.validation_scope === 'independent_session'
-                    ? 'Evaluation on a separate capture session.'
-                    : 'Held-out recordings; independent-session validity is not established.')}
+                <Tag type="purple">Synthetic demo</Tag> These scores demonstrate the workflow; they
+                do not measure recognition quality on real EMG.
               </p>
-              <ResearchMetrics metrics={selectedMetrics} />
-            </>
-          )}
-          {selectedDataset && (
-            <details className="research-provenance">
-              <summary>Frozen dataset: {selectedDataset.name}</summary>
+            )}
+            {selectedModel && (
               <p className="description">
-                {!selectedDataset.members?.length
-                  ? 'Recording membership is unknown for this imported model; no training data have been inferred.'
-                  : selectedDataset.participant_key
-                    ? `Participant ${selectedDataset.participant_key}. These fixed roles preserve the calibration and test split.`
-                    : 'Frozen source-training membership. Original recordings may remain on the training workstation.'}
+                {selectedModel.family.toUpperCase()} · {modelConditionName(selectedModel)} ·{' '}
+                {selectedModel.classes.map(gestureName).join(', ')}
               </p>
-              <div className="table-wrap dataset-selection">
-                <table>
-                  <caption>Frozen recording membership</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Participant</th>
-                      <th scope="col">Gesture</th>
-                      <th scope="col">Role / repetition</th>
-                      <th scope="col">Samples</th>
-                      <th scope="col">Recording</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedDataset.members?.map((member) => {
-                      const recording = recordings.find((row) => row.id === member.recording_id)
-                      return (
-                        <tr key={`${member.role}:${member.recording_id}`}>
-                          <td>{member.participant_key}</td>
-                          <td>{gestureName(member.gesture)}</td>
-                          <td>
-                            {gestureName(member.role)} · {member.repetition}
-                          </td>
-                          <td>
-                            {member.source_start_sample}–{member.source_end_sample}
-                          </td>
-                          <td>
-                            {recording ? (
-                              <Button kind="ghost" size="sm" onClick={() => onInspect(recording)}>
-                                Visualize member
-                              </Button>
-                            ) : (
-                              'Not on this computer'
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          )}
-          {(selectedEvaluation || historyOnly) && (
-            <div className="research-publication">
-              <div className="actions">
-                <Button
-                  size="sm"
-                  kind="tertiary"
-                  disabled={
-                    disabled ||
-                    !sync.connected ||
-                    ['pending', 'sending', 'synced'].includes(selectedPublication?.state ?? '')
-                  }
-                  onClick={() =>
-                    void onAction(async () => {
-                      await window.myocontrol.request('queue_research_upload', {
-                        identifier: selectedEvaluation?.id ?? selectedRun!.id,
+            )}
+            {selectedMetrics && (
+              <>
+                <p className="description">
+                  {selectedEvaluation?.scope ??
+                    (selectedDataset?.validation_scope === 'independent_session'
+                      ? 'Evaluation on a separate capture session.'
+                      : 'Held-out recordings; independent-session validity is not established.')}
+                </p>
+                <ResearchMetrics metrics={selectedMetrics} />
+              </>
+            )}
+            {selectedDataset && (
+              <details className="research-provenance">
+                <summary>Frozen dataset: {selectedDataset.name}</summary>
+                <p className="description">
+                  {!selectedDataset.members?.length
+                    ? 'Recording membership is unknown for this imported model; no training data have been inferred.'
+                    : selectedDataset.participant_key
+                      ? `Participant ${selectedDataset.participant_key}. These fixed roles preserve the calibration and test split.`
+                      : 'Frozen source-training membership. Original recordings may remain on the training workstation.'}
+                </p>
+                <div className="table-wrap dataset-selection">
+                  <table>
+                    <caption>Frozen recording membership</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Participant</th>
+                        <th scope="col">Gesture</th>
+                        <th scope="col">Role / repetition</th>
+                        <th scope="col">Samples</th>
+                        <th scope="col">Recording</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedDataset.members?.map((member) => {
+                        const recording = recordings.find((row) => row.id === member.recording_id)
+                        return (
+                          <tr key={`${member.role}:${member.recording_id}`}>
+                            <td>{member.participant_key}</td>
+                            <td>{gestureName(member.gesture)}</td>
+                            <td>
+                              {gestureName(member.role)} · {member.repetition}
+                            </td>
+                            <td>
+                              {member.source_start_sample}–{member.source_end_sample}
+                            </td>
+                            <td>
+                              {recording ? (
+                                <Button kind="ghost" size="sm" onClick={() => onInspect(recording)}>
+                                  Visualize member
+                                </Button>
+                              ) : (
+                                'Not on this computer'
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
+            {(selectedEvaluation || historyOnly) && (
+              <div className="research-publication">
+                <div className="actions">
+                  <Button
+                    size="sm"
+                    kind="tertiary"
+                    disabled={
+                      disabled ||
+                      !sync.connected ||
+                      ['pending', 'sending', 'synced'].includes(selectedPublication?.state ?? '')
+                    }
+                    onClick={() =>
+                      void onAction(async () => {
+                        await window.myocontrol.request('queue_research_upload', {
+                          identifier: selectedEvaluation?.id ?? selectedRun!.id,
+                        })
                       })
-                    })
-                  }
-                >
-                  Sync research to workspace
-                </Button>
-                <Tag
-                  type={
-                    selectedPublication?.state === 'synced'
-                      ? 'green'
-                      : selectedPublication?.error
-                        ? 'red'
-                        : 'gray'
-                  }
-                >
-                  {publicationName(publicationRunId)}
-                </Tag>
+                    }
+                  >
+                    Sync research to workspace
+                  </Button>
+                  <Tag
+                    type={
+                      selectedPublication?.state === 'synced'
+                        ? 'green'
+                        : selectedPublication?.error
+                          ? 'red'
+                          : 'gray'
+                    }
+                  >
+                    {publicationName(publicationRunId)}
+                  </Tag>
+                </div>
+                <p className="description">
+                  {sync.connected && historyOnly
+                    ? 'Publishes this failed or interrupted run as history only. No model or evaluation is invented for an unsuccessful run.'
+                    : sync.connected
+                      ? 'Publishes the linked experiment, safe model JSON and precomputed evaluation report. Raw recording samples are not included in this research transfer.'
+                      : 'Sign in under Cloud sync to publish this research. Local results remain available offline.'}
+                </p>
+                {selectedPublication?.error && <p role="alert">{selectedPublication.error}</p>}
               </div>
-              <p className="description">
-                {sync.connected && historyOnly
-                  ? 'Publishes this failed or interrupted run as history only. No model or evaluation is invented for an unsuccessful run.'
-                  : sync.connected
-                    ? 'Publishes the linked experiment, safe model JSON and precomputed evaluation report. Raw recording samples are not included in this research transfer.'
-                    : 'Sign in under Cloud sync to publish this research. Local results remain available offline.'}
-              </p>
-              {selectedPublication?.error && <p role="alert">{selectedPublication.error}</p>}
-            </div>
-          )}
-          {detail && (
-            <details className="research-provenance">
-              <summary>Reproducibility and saved data references</summary>
-              <CodeSnippet type="multi" wrapText>
-                {JSON.stringify(detail, null, 2)}
-              </CodeSnippet>
-            </details>
-          )}
-        </Tile>
+            )}
+            {detail && (
+              <details className="research-provenance">
+                <summary>Reproducibility and saved data references</summary>
+                <CodeSnippet type="multi" wrapText>
+                  {JSON.stringify(detail, null, 2)}
+                </CodeSnippet>
+              </details>
+            )}
+          </div>
+        </Modal>
       )}
     </section>
   )

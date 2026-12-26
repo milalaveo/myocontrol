@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Checkbox, Select, SelectItem, Tile } from '@carbon/react'
 import type { CalibrationAssessment, Recording } from '../types'
 
-const classes = ['rest', 'fist', 'finger_spread']
+const classes = ['rest', 'fist', 'finger_spread', 'wrist_flexion', 'wrist_extension']
 const label = (code: string) => code.replaceAll('_', ' ')
 
 type Props = {
@@ -31,7 +31,7 @@ export default function PersonalCalibration({
       row.metadata.source_name === 'BITalino' &&
       row.metadata.units === 'ADC counts' &&
       row.metadata.sample_rate_hz === 1000 &&
-      [2, 4].includes(row.metadata.channel_map.length) &&
+      row.metadata.channel_map.length === 4 &&
       row.sample_count >= 4000 &&
       row.sample_count <= 30000,
   )
@@ -49,16 +49,16 @@ export default function PersonalCalibration({
     <Tile className="personal-calibration">
       <h2>Train a personal model</h2>
       <p className="description">
-        In Acquisition, use Calibration repetition. Record rest, fist and finger spread separately:
-        10 recordings per gesture, 6 seconds each, A1/A2 at 1000 Hz. Hold the labelled pose
-        throughout each recording with comfortable effort; relax between repetitions. Keep the
-        participant, sensor placement and arm position consistent.
+        In Acquisition, use Calibration repetition. Record rest, fist, finger spread, wrist flexion
+        and wrist extension separately: 10 recordings per gesture, 6 seconds each, A1/A2 at 1000 Hz.
+        Hold the labelled pose throughout each recording with comfortable effort; relax between
+        repetitions. Keep the participant, sensor placement and arm position consistent.
       </p>
       <Button
         kind="ghost"
         size="sm"
         disabled={disabled}
-        onClick={() => onPrepare(rows[0]?.metadata.channel_map.length ?? 2)}
+        onClick={() => onPrepare(rows[0]?.metadata.channel_map.length ?? 4)}
       >
         Set up labelled recording
       </Button>

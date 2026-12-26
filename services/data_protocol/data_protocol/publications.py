@@ -41,7 +41,7 @@ class ClientRecordingCreate(BaseModel):
     local_recording_id: UUID
     participant_key: str = Field(min_length=1, max_length=100)
     sample_rate_hz: FiniteFloat = Field(ge=1, le=100000)
-    channel_map: list[int] = Field(min_length=1, max_length=6)
+    channel_map: list[int] = Field(min_length=4, max_length=4)
     samples: list[list[FiniteFloat]] = Field(min_length=1, max_length=10000)
     source_kind: Literal["synthetic", "dataset", "device"]
     source_name: str = Field(min_length=1, max_length=120)
@@ -58,6 +58,14 @@ class ClientRecordingCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_recording(self):
+        if self.channel_map != [0, 1, 2, 3] or self.sample_rate_hz != 1000:
+            raise ValueError("New recordings require A1?A4 in order at 1000 Hz")
+        if self.units not in (
+            {"ADC counts"}
+            if self.source_kind == "device"
+            else {"ADC counts", "dataset-native"}
+        ):
+            raise ValueError("Unsupported units for new four-channel recordings")
         if (
             self.original_recording_status is not None
             and self.original_sample_count is None

@@ -1,3 +1,6 @@
+import ModelPaths, { type LearningPath } from './ModelPaths'
+import HelpTip from './HelpTip'
+import RestReferenceControls from './RestReferenceControls'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Accordion,
@@ -50,6 +53,7 @@ export type AcquisitionWorkspaceProps = {
   onAction: (operation: () => Promise<unknown>) => Promise<void>
   onChooseModel: () => void
   onDraftSaved?: (recording: Recording) => void
+  onLearn?: (path: LearningPath) => void
   onOpenRecordings?: () => void
 }
 
@@ -67,7 +71,13 @@ function Monitor({
     <Tile className="acquisition-monitor">
       <div className="section-heading">
         <div>
-          <h2>Signal monitor</h2>
+          <h2>
+            Signal monitor{' '}
+            <HelpTip label="What do the four channels show?">
+              A1 to A4 show the four physical EMG inputs. Look for changes when you move. These
+              graphs do not by themselves confirm good electrode contact or recognition accuracy.
+            </HelpTip>
+          </h2>
           <p className="description">
             {signal
               ? `${signal.channel_map.length} channels · ${signal.sample_rate_hz} Hz · ${status?.metadata?.units ?? 'source units'}`
@@ -103,23 +113,41 @@ function RecognitionPreview({
   status,
   prediction,
 }: Pick<AcquisitionWorkspaceProps, 'status' | 'prediction'>) {
-  const running = status?.state === 'running'
-  const gesture = running && prediction ? prediction.gesture : 'rest'
+  const [lastPrediction, setLastPrediction] = useState(0)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    setLastPrediction(prediction ? Date.now() : 0)
+  }, [prediction])
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 500)
+    return () => window.clearInterval(timer)
+  }, [])
+  const running = status?.state === 'running' && ['live', 'replay'].includes(status.mode ?? '')
+  const fresh = running && prediction && now - lastPrediction < 2000
+  const gesture = fresh ? prediction.gesture : 'rest'
   return (
     <Tile className="acquisition-recognition">
       <div className="section-heading">
         <h2>Recognized gesture</h2>
+        <HelpTip label="How does the hand move?">
+          The hand displays the model prediction, not a direct measurement of your fingers. When
+          recognition stops, it returns to a neutral pose.
+        </HelpTip>
         <Tag type="blue">Local inference</Tag>
       </div>
       <p className="acquisition-recognition__gesture" aria-live="polite">
-        {running && prediction ? prediction.gesture.replaceAll('_', ' ') : 'Neutral'}
+        {fresh
+          ? prediction.gesture.replaceAll('_', ' ')
+          : running
+            ? 'Waiting for fresh data'
+            : 'No live prediction'}
       </p>
       <Suspense fallback={<InlineLoading description="Loading hand preview…" />}>
         <HandScene gesture={gesture} />
       </Suspense>
       <p className="description">
         {status?.recognition ?? 'Choose a model to recognize gestures.'}
-        {running && prediction ? ` · ${prediction.processing_ms.toFixed(2)} ms processing` : ''}
+        {fresh ? ` · ${prediction.processing_ms.toFixed(2)} ms processing` : ''}
       </p>
     </Tile>
   )
@@ -401,7 +429,7 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
   const [draftError, setDraftError] = useState('')
   const [selectedDraft, setSelectedDraft] = useState('')
   const [savedNotice, setSavedNotice] = useState('')
-  const [configurationOpen, setConfigurationOpen] = useState(!address.trim())
+  const [configurationOpen, setConfigurationOpen] = useState(!address.trim() && !status?.model)
   const reviewRegion = useRef<HTMLDivElement>(null)
   const mounted = useRef(true)
   useEffect(() => {
@@ -414,6 +442,9 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
   useEffect(() => {
     if (active) setConfigurationOpen(false)
   }, [active])
+  useEffect(() => {
+    if (status?.model) setConfigurationOpen(false)
+  }, [status?.model?.name])
   const liveStatus = status as LiveStatus | null
   const liveActive = active && status?.mode === 'live'
   const captureActive = active && status?.mode === 'capture'
@@ -460,6 +491,38 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
     !!status?.model &&
     status.model.channels === channels &&
     status.model.sample_rate_hz === Number(rate)
+  const needsRest = !!status?.model?.requires_rest && !status.model.rest_ready
+  const modelOrigin =
+    status?.model?.condition === 'target_only'
+      ? 'Trained on your recordings'
+      : status?.model?.condition === 'personalised'
+        ? 'Personalised model'
+        : status?.model?.condition === 'source_only'
+          ? 'Ready-made model'
+          : 'Selected model'
+  const nextStep = !status
+    ? 'Starting the local runtime…'
+    : status.state === 'connecting'
+      ? 'Connecting to the sensor. Please wait.'
+      : status.state === 'stopping'
+        ? 'Stopping. Please wait before changing the setup.'
+        : status.state === 'failed' || status.state === 'error'
+          ? `Session stopped: ${status.message}`
+          : liveActive
+            ? 'Recognition is running. Try each gesture and watch the hand and channels.'
+            : captureActive
+              ? 'Recording the four channels. Stop when you have enough signal.'
+              : !address.trim() || !participant.trim()
+                ? 'Next: select your sensor and enter a participant code.'
+                : mode === 'record'
+                  ? 'Next: record a short signal check, or switch to Live recognition.'
+                  : !status.model
+                    ? 'Next: choose a ready-made model, or train using your own recordings.'
+                    : !modelCompatible
+                      ? 'The selected model does not match the four-channel input.'
+                      : needsRest
+                        ? 'Next: relax your hand and record a separate 10-second rest reference below.'
+                        : 'Ready to start. Your selected model will recognise five gestures.'
   const start = (method: 'start_capture' | 'start_live_recognition') =>
     onAction(async () => {
       setSavedNotice('')
@@ -488,6 +551,29 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
     )
   return (
     <section className="acquisition-workspace" aria-label="Signal acquisition">
+      <div className="workflow-next" role="status">
+        {nextStep}
+      </div>
+      {!active &&
+        (!status?.model ? (
+          <ModelPaths
+            onReady={() => {
+              onModeChange('recognition')
+              onChooseModel()
+            }}
+            onLearn={(path) => props.onLearn?.(path)}
+            disabled={locked}
+          />
+        ) : (
+          <details className="workflow-alternatives">
+            <summary>Try another approach: ready-made, my recordings, or personalisation</summary>
+            <ModelPaths
+              onReady={onChooseModel}
+              onLearn={(path) => props.onLearn?.(path)}
+              disabled={locked}
+            />
+          </details>
+        ))}
       <ContentSwitcher
         size="lg"
         selectedIndex={mode === 'record' ? 0 : 1}
@@ -533,32 +619,7 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
             <Accordion>
               <AccordionItem title={`Signal settings · ${channels} channels · ${rate} Hz`}>
                 <div className="acquisition-configuration__advanced">
-                  <Select
-                    id="channels"
-                    labelText="Channels"
-                    value={channels}
-                    onChange={(event) => onChannelsChange(Number(event.target.value))}
-                    disabled={locked}
-                  >
-                    {[1, 2, 3, 4, 5, 6].map((count) => (
-                      <SelectItem
-                        key={count}
-                        value={count}
-                        text={`${count} · A1${count > 1 ? `–A${count}` : ''}`}
-                      />
-                    ))}
-                  </Select>
-                  <Select
-                    id="rate"
-                    labelText="Sample rate"
-                    value={rate}
-                    onChange={(event) => onRateChange(event.target.value)}
-                    disabled={locked}
-                  >
-                    {[1, 10, 100, 1000].map((value) => (
-                      <SelectItem key={value} value={value} text={`${value} Hz`} />
-                    ))}
-                  </Select>
+                  <p>4 channels / A1-A4 / 1000 Hz</p>
                   {mode === 'record' && (
                     <NumberInput
                       id="duration"
@@ -610,7 +671,7 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
           </Button>
         </div>
       )}
-      <div className="acquisition-toolbar">
+      <div className="acquisition-toolbar acquisition-toolbar--sticky">
         {mode === 'record' ? (
           <>
             <div>
@@ -658,11 +719,14 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
         ) : (
           <>
             <div>
+              <span className="model-path-card__eyebrow">
+                {status?.model ? `USING: ${modelOrigin}` : 'NO MODEL SELECTED'}
+              </span>
               <h2>{status?.model?.name ?? 'Choose a recognition model'}</h2>
               <p className="description">
                 {status?.model
-                  ? `${status.model.channels} channels · ${status.model.sample_rate_hz} Hz · ${status.model.classes.map((gesture) => gesture.replaceAll('_', ' ')).join(', ')}`
-                  : 'Use a saved model or import a validated model JSON.'}
+                  ? `${status.model.channels} channels · ${status.model.sample_rate_hz} Hz · ${status.model.classes.length} gestures`
+                  : 'Ready-made models need no personal training. Your trained models are under Saved models.'}
               </p>
               <p className="acquisition-live-note">
                 Until you stop.{' '}
@@ -725,7 +789,7 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
                 <Button
                   size="sm"
                   renderIcon={Play}
-                  disabled={!ready || !modelCompatible}
+                  disabled={!ready || !modelCompatible || needsRest}
                   onClick={() => void start('start_live_recognition')}
                 >
                   Start recognition
@@ -742,6 +806,23 @@ export default function AcquisitionWorkspace(props: AcquisitionWorkspaceProps) {
           subtitle={`Choose ${status.model.channels} channels at ${status.model.sample_rate_hz} Hz in Signal settings before starting recognition.`}
           hideCloseButton
         />
+      )}
+      {mode === 'recognition' && status?.model?.requires_rest && (
+        <details className="workflow-rest" open={needsRest}>
+          <summary>
+            {needsRest ? 'Set up the rest reference' : 'Rest reference ready'}{' '}
+            <HelpTip label="Why record rest?">
+              Relative RMS and Two-stage LDA need your resting muscle level. This is a separate
+              10-second recording, not model training. Record it again after moving electrodes.
+            </HelpTip>
+          </summary>
+          <RestReferenceControls
+            participant={participant}
+            address={address}
+            status={status}
+            disabled={locked}
+          />
+        </details>
       )}
       {(mode === 'recognition' || !draft) && (
         <div

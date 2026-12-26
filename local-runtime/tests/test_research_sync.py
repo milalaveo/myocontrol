@@ -1,3 +1,4 @@
+from four_channel_support import prepare_fixture
 import hashlib
 import tempfile
 import time
@@ -17,7 +18,7 @@ class ResearchSyncTests(unittest.TestCase):
         self.engine = Engine(self.directory.name, lambda *_: None)
         self.addCleanup(self.engine.close)
         self.engine.sync.close()
-        library = self.engine.prepare_demo()
+        library = prepare_fixture(self.engine)
         outcome = self.engine.run_research(library["datasets"][0]["id"], budget=1)
         self.result_id = outcome["result"]["id"]
         self.credentials = {

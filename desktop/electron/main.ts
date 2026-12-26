@@ -140,12 +140,13 @@ const commands = new Set([
   'research_page',
   'evaluate_research_model',
   'split_recording',
-  'prepare_demo',
   'run_research',
   'research_detail',
   'use_research_model',
   'list_pretrained_models',
   'use_pretrained_model',
+  'use_rest_reference',
+  'clear_rest_reference',
   'recording_detail',
   'session_detail',
   'queue_research_upload',
@@ -182,13 +183,6 @@ ipcMain.handle('desktop:import', async (event, participantKey: string) => {
         path: result.filePaths[0],
         participant_key: participantKey || 'local-import',
       })
-})
-ipcMain.handle('desktop:demo', async (event) => {
-  trusted(event)
-  const fixture = app.isPackaged
-    ? path.join(process.resourcesPath, 'fixtures/synthetic-demo.json')
-    : path.resolve(directory, '../../local-runtime/fixtures/synthetic-demo.json')
-  return callRuntime('import_recording', { path: fixture, participant_key: 'synthetic-demo' })
 })
 ipcMain.handle('desktop:model', async (event) => {
   trusted(event)

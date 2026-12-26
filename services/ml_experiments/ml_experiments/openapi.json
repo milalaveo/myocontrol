@@ -2159,13 +2159,6 @@
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -2751,9 +2744,29 @@
                       0.0,
                       0.0,
                       0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
+                      0.0,
                       0.0
                     ],
                     [
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
+                      0.1,
                       0.1,
                       0.1,
                       0.1,
@@ -2770,13 +2783,15 @@
                   "feature_config": {
                     "channel_map": [
                       0,
-                      1
+                      1,
+                      2,
+                      3
                     ],
-                    "channels": 2,
+                    "channels": 4,
                     "sample_rate_hz": 1000,
                     "step_ms": 100,
-                    "units": "arbitrary",
-                    "version": "time-domain-2ch-dc-v1",
+                    "units": "dataset-native",
+                    "version": "time-domain-4ch-dc-v1",
                     "window_ms": 200
                   },
                   "intercepts": [
@@ -3002,13 +3017,15 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000050",
@@ -3037,7 +3054,7 @@
                       }
                     ],
                     "name": "Synthetic documentation protocol",
-                    "sha256": "8b526fb593e2ea5127895d3d39dc2ba7daf300402f90533d5be088002d66d8bf",
+                    "sha256": "ca35f36d4add97cfd156ba71cba6addc941925ac9595b6a79972651aa973f0ce",
                     "source_kind": "synthetic"
                   },
                   "format": "myocontrol-source-package-v1",
@@ -3059,9 +3076,29 @@
                           0.0,
                           0.0,
                           0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
                           0.0
                         ],
                         [
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
                           0.1,
                           0.1,
                           0.1,
@@ -3078,13 +3115,15 @@
                       "feature_config": {
                         "channel_map": [
                           0,
-                          1
+                          1,
+                          2,
+                          3
                         ],
-                        "channels": 2,
+                        "channels": 4,
                         "sample_rate_hz": 1000,
                         "step_ms": 100,
-                        "units": "arbitrary",
-                        "version": "time-domain-2ch-dc-v1",
+                        "units": "dataset-native",
+                        "version": "time-domain-4ch-dc-v1",
                         "window_ms": 200
                       },
                       "intercepts": [
@@ -3104,19 +3143,21 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000052",
                     "name": "Synthetic source model",
                     "run_id": "00000000-0000-4000-8000-000000000051",
-                    "sha256": "dc7a2529a220c7028db2059b8afe764005406f23b423027340b6a2806c4dcf45"
+                    "sha256": "656ef0286b4be5008904276962026e64e30ee95b577d41f88e1f274d5a7763b2"
                   },
                   "run": {
                     "calibration_subset_id": null,
@@ -3131,7 +3172,7 @@
                     "id": "00000000-0000-4000-8000-000000000051",
                     "kind": "source_train",
                     "manifest_id": "00000000-0000-4000-8000-000000000050",
-                    "manifest_sha256": "8b526fb593e2ea5127895d3d39dc2ba7daf300402f90533d5be088002d66d8bf",
+                    "manifest_sha256": "ca35f36d4add97cfd156ba71cba6addc941925ac9595b6a79972651aa973f0ce",
                     "name": "Synthetic source training",
                     "parameters": {
                       "source_recording_ids": [
@@ -3382,13 +3423,15 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000050",
@@ -3425,7 +3468,7 @@
                       }
                     ],
                     "name": "Synthetic documentation protocol",
-                    "sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                    "sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                     "source_kind": "synthetic"
                   },
                   "format": "myocontrol-model-report-v1",
@@ -3445,19 +3488,21 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000052",
                     "name": "Synthetic source model",
                     "run_id": "00000000-0000-4000-8000-000000000051",
-                    "sha256": "6de5cf73345f40157178159aea37ed08669d4e35f2ee044db733b9f516f88591"
+                    "sha256": "58ee224c6f2cbe52d22995aa3fb1b9773f028efe2165357cbb610920e8438286"
                   },
                   "results": [
                     {
@@ -3500,7 +3545,7 @@
                     "id": "00000000-0000-4000-8000-000000000051",
                     "kind": "source_train",
                     "manifest_id": "00000000-0000-4000-8000-000000000050",
-                    "manifest_sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                    "manifest_sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                     "name": "Synthetic source training",
                     "parameters": {},
                     "parent_model_id": null,
@@ -4339,7 +4384,7 @@
                 "example": {
                   "id": "00000000-0000-4000-8000-000000000050",
                   "local_id": "00000000-0000-4000-8000-000000000050",
-                  "sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                  "sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                   "snapshot": {
                     "classes": [
                       "rest",
@@ -4348,13 +4393,15 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000050",
@@ -4391,7 +4438,7 @@
                       }
                     ],
                     "name": "Synthetic documentation protocol",
-                    "sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                    "sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                     "source_kind": "synthetic"
                   }
                 },
@@ -5924,13 +5971,15 @@
                       "feature_contract": {
                         "channel_map": [
                           0,
-                          1
+                          1,
+                          2,
+                          3
                         ],
-                        "channels": 2,
+                        "channels": 4,
                         "sample_rate_hz": 1000,
                         "step_ms": 100,
-                        "units": "arbitrary",
-                        "version": "time-domain-2ch-dc-v1",
+                        "units": "dataset-native",
+                        "version": "time-domain-4ch-dc-v1",
                         "window_ms": 200
                       },
                       "id": "00000000-0000-4000-8000-000000000050",
@@ -5959,7 +6008,7 @@
                         }
                       ],
                       "name": "Synthetic documentation protocol",
-                      "sha256": "8b526fb593e2ea5127895d3d39dc2ba7daf300402f90533d5be088002d66d8bf",
+                      "sha256": "ca35f36d4add97cfd156ba71cba6addc941925ac9595b6a79972651aa973f0ce",
                       "source_kind": "synthetic"
                     }
                   ],
@@ -5983,9 +6032,29 @@
                             0.0,
                             0.0,
                             0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0,
                             0.0
                           ],
                           [
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
+                            0.1,
                             0.1,
                             0.1,
                             0.1,
@@ -6002,13 +6071,15 @@
                         "feature_config": {
                           "channel_map": [
                             0,
-                            1
+                            1,
+                            2,
+                            3
                           ],
-                          "channels": 2,
+                          "channels": 4,
                           "sample_rate_hz": 1000,
                           "step_ms": 100,
-                          "units": "arbitrary",
-                          "version": "time-domain-2ch-dc-v1",
+                          "units": "dataset-native",
+                          "version": "time-domain-4ch-dc-v1",
                           "window_ms": 200
                         },
                         "intercepts": [
@@ -6028,19 +6099,21 @@
                       "feature_contract": {
                         "channel_map": [
                           0,
-                          1
+                          1,
+                          2,
+                          3
                         ],
-                        "channels": 2,
+                        "channels": 4,
                         "sample_rate_hz": 1000,
                         "step_ms": 100,
-                        "units": "arbitrary",
-                        "version": "time-domain-2ch-dc-v1",
+                        "units": "dataset-native",
+                        "version": "time-domain-4ch-dc-v1",
                         "window_ms": 200
                       },
                       "id": "00000000-0000-4000-8000-000000000052",
                       "name": "Synthetic source model",
                       "run_id": "00000000-0000-4000-8000-000000000051",
-                      "sha256": "dc7a2529a220c7028db2059b8afe764005406f23b423027340b6a2806c4dcf45"
+                      "sha256": "656ef0286b4be5008904276962026e64e30ee95b577d41f88e1f274d5a7763b2"
                     }
                   ],
                   "publication_id": "00000000-0000-4000-8000-000000000051",
@@ -6059,7 +6132,7 @@
                       "id": "00000000-0000-4000-8000-000000000051",
                       "kind": "source_train",
                       "manifest_id": "00000000-0000-4000-8000-000000000050",
-                      "manifest_sha256": "8b526fb593e2ea5127895d3d39dc2ba7daf300402f90533d5be088002d66d8bf",
+                      "manifest_sha256": "ca35f36d4add97cfd156ba71cba6addc941925ac9595b6a79972651aa973f0ce",
                       "name": "Synthetic source training",
                       "parameters": {
                         "source_recording_ids": [
@@ -7100,13 +7173,15 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000050",
@@ -7143,7 +7218,7 @@
                       }
                     ],
                     "name": "Synthetic documentation protocol",
-                    "sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                    "sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                     "source_kind": "synthetic"
                   }
                 ],
@@ -7167,9 +7242,29 @@
                           0.0,
                           0.0,
                           0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
+                          0.0,
                           0.0
                         ],
                         [
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
+                          0.1,
                           0.1,
                           0.1,
                           0.1,
@@ -7186,13 +7281,15 @@
                       "feature_config": {
                         "channel_map": [
                           0,
-                          1
+                          1,
+                          2,
+                          3
                         ],
-                        "channels": 2,
+                        "channels": 4,
                         "sample_rate_hz": 1000,
                         "step_ms": 100,
-                        "units": "arbitrary",
-                        "version": "time-domain-2ch-dc-v1",
+                        "units": "dataset-native",
+                        "version": "time-domain-4ch-dc-v1",
                         "window_ms": 200
                       },
                       "intercepts": [
@@ -7211,19 +7308,21 @@
                     "feature_contract": {
                       "channel_map": [
                         0,
-                        1
+                        1,
+                        2,
+                        3
                       ],
-                      "channels": 2,
+                      "channels": 4,
                       "sample_rate_hz": 1000,
                       "step_ms": 100,
-                      "units": "arbitrary",
-                      "version": "time-domain-2ch-dc-v1",
+                      "units": "dataset-native",
+                      "version": "time-domain-4ch-dc-v1",
                       "window_ms": 200
                     },
                     "id": "00000000-0000-4000-8000-000000000052",
                     "name": "Synthetic source model",
                     "run_id": "00000000-0000-4000-8000-000000000051",
-                    "sha256": "6de5cf73345f40157178159aea37ed08669d4e35f2ee044db733b9f516f88591"
+                    "sha256": "58ee224c6f2cbe52d22995aa3fb1b9773f028efe2165357cbb610920e8438286"
                   }
                 ],
                 "publication_id": "00000000-0000-4000-8000-000000000056",
@@ -7269,7 +7368,7 @@
                     "id": "00000000-0000-4000-8000-000000000051",
                     "kind": "source_train",
                     "manifest_id": "00000000-0000-4000-8000-000000000050",
-                    "manifest_sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                    "manifest_sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                     "name": "Synthetic source training",
                     "parameters": {},
                     "parent_model_id": null,
@@ -7292,7 +7391,7 @@
                     "id": "00000000-0000-4000-8000-000000000053",
                     "kind": "evaluate",
                     "manifest_id": "00000000-0000-4000-8000-000000000050",
-                    "manifest_sha256": "6ca0d885f8ee8f2dcbe8585739eb8197bd9f74f2fffd702617856b1ae9675502",
+                    "manifest_sha256": "262288bbb657b9351fd53a7b31748a8a2a109f188b6902e40875f8a44a1b134b",
                     "name": "Synthetic evaluation",
                     "parameters": {},
                     "parent_model_id": null,
@@ -7331,7 +7430,7 @@
                   "model_ids": [
                     "00000000-0000-4000-8000-000000000052"
                   ],
-                  "payload_sha256": "c38a66afa14704df60a81bbbf886d946e41a27948e07feddb6be6acb3e7b8484",
+                  "payload_sha256": "63b39db93b75e253ba3d83f7d6a9ae415da3dd6d2cd1b37312cdb386e2e918bb",
                   "publication_id": "00000000-0000-4000-8000-000000000056",
                   "received_at": "2026-11-24T10:00:00Z",
                   "result_ids": [
@@ -7611,7 +7710,7 @@
                   "model_ids": [
                     "00000000-0000-4000-8000-000000000052"
                   ],
-                  "payload_sha256": "c38a66afa14704df60a81bbbf886d946e41a27948e07feddb6be6acb3e7b8484",
+                  "payload_sha256": "63b39db93b75e253ba3d83f7d6a9ae415da3dd6d2cd1b37312cdb386e2e918bb",
                   "publication_id": "00000000-0000-4000-8000-000000000056",
                   "received_at": "2026-11-24T10:00:00Z",
                   "result_ids": [

@@ -1,3 +1,4 @@
+from four_channel_support import prepare_fixture
 import copy
 import json
 from pathlib import Path
@@ -27,7 +28,7 @@ class ResearchTests(unittest.TestCase):
             "myocontrol_runtime.research.workstation.build_demo_package",
             side_effect=AssertionError("Desktop must not fit source"),
         ):
-            self.library = self.research.prepare_demo()
+            self.library = prepare_fixture(self.research)
         self.dataset = self.library["datasets"][0]
 
     def tearDown(self):
@@ -35,9 +36,9 @@ class ResearchTests(unittest.TestCase):
 
     def test_demo_reuses_identities_and_source_package_without_source_fitting(self):
         first_ids = {row["id"] for row in self.store.list()}
-        self.research.prepare_demo()
+        prepare_fixture(self.research)
         self.assertEqual(first_ids, {row["id"] for row in self.store.list()})
-        self.assertEqual(len(first_ids), 39)
+        self.assertEqual(len(first_ids), 65)
         self.assertEqual(self.dataset["source_kind"], "synthetic")
         self.assertEqual(self.library["models"][0]["condition"], "source_only")
         self.assertEqual(
@@ -69,7 +70,7 @@ class ResearchTests(unittest.TestCase):
             set(results[2]["test_recording_ids"])
             & set(results[2]["calibration_recording_ids"])
         )
-        self.assertEqual(len(results[0]["calibration_recording_ids"]), 3)
+        self.assertEqual(len(results[0]["calibration_recording_ids"]), 5)
 
     def test_test_signals_cannot_change_target_fitted_weights(self):
         original = self.research.run(self.dataset["id"], "target_only", 1)["model"][
@@ -173,7 +174,7 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(preview["segments"][0]["gesture"], "rest")
         self.assertEqual(preview["recording"]["sample_count"], 4000)
         session = self.research.session_detail(preview["recording"]["session_id"], 100)
-        self.assertEqual(len(session["recordings"]), 15)
+        self.assertEqual(len(session["recordings"]), 25)
         self.assertTrue(
             all(
                 len(record["signal"]["samples"]) <= 100
@@ -276,8 +277,8 @@ class GuidedAndImportTests(unittest.TestCase):
         )
         session = self.wait_for_guided()
         self.assertEqual(session["status"], "completed", session["message"])
-        self.assertEqual(len(session["calibration_recording_ids"]), 3)
-        self.assertEqual(len(session["test_recording_ids"]), 3)
+        self.assertEqual(len(session["calibration_recording_ids"]), 5)
+        self.assertEqual(len(session["test_recording_ids"]), 5)
         self.assertFalse(
             set(session["calibration_recording_ids"])
             & set(session["test_recording_ids"])
@@ -301,7 +302,7 @@ class GuidedAndImportTests(unittest.TestCase):
         self.assertEqual(session["recording_ids"], [])
 
     def test_export_import_preserves_recording_identity_labels_and_status(self):
-        self.engine.prepare_demo()
+        prepare_fixture(self.engine)
         dataset = self.engine.research_library()["datasets"][0]
         identifier = dataset["calibration_recording_ids"][0]
         destination = Path(self.temporary.name) / "export.json"

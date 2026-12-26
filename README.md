@@ -1,5 +1,7 @@
 # Simulated Myoelectric Prosthesis
 
+The active desktop protocol uses **four physical BITalino channels (A1–A4, 1000 Hz)** and five classes: rest, fist, finger spread, wrist flexion and wrist extension. NinaPro DB2 training and personalization evaluation are reproducible inside this repository. See the [run guide](scripts/DB2_FOUR_CHANNEL.md) and [measured results and limitations](experiments/db2_four_channel/REPORT.md). The current local packages were trained from S1–S10; labelled BITalino validation remains outstanding.
+
 ## Accepted deployment and delivery
 
 The accepted target has three boundaries: **cloud storage/research APIs and adaptive web UI**, **general training on a powerful local workstation**, and **Electron for local calibration/adaptation and live recognition**. Operator accounts, models and experiment results are centrally stored. The desktop bundles Python/PLUX SDK and manages local processes; the training worker is separately reproducible.

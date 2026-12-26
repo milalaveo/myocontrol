@@ -1,0 +1,50 @@
+{
+  "format": "myocontrol-pretrained-config-v1",
+  "models": [
+    {
+      "id": "db2-td-lda-4ch",
+      "name": "DB2 · TD-LDA",
+      "path": "pretrained/db2-td-lda-4ch.json",
+      "source_kind": "dataset",
+      "optional": false,
+      "description": "NinaPro DB2 E1; rest, fist, finger_spread, wrist_flexion, wrist_extension; A1–A4; 1000 Hz. No rest reference required.",
+      "scope": "Experimental; trained from MAT; independent BITalino validation pending"
+    },
+    {
+      "id": "db2-relative-rms-lda-4ch",
+      "name": "DB2 · Relative RMS LDA",
+      "path": "pretrained/db2-relative-rms-lda-4ch.json",
+      "source_kind": "dataset",
+      "optional": false,
+      "description": "NinaPro DB2 E1; rest, fist, finger_spread, wrist_flexion, wrist_extension; A1–A4; 1000 Hz. Separate rest required.",
+      "scope": "Experimental; trained from MAT; independent BITalino validation pending"
+    },
+    {
+      "id": "db2-two-stage-lda-4ch",
+      "name": "DB2 · Two-stage LDA",
+      "path": "pretrained/db2-two-stage-lda-4ch.json",
+      "source_kind": "dataset",
+      "optional": false,
+      "description": "NinaPro DB2 E1; rest, fist, finger_spread, wrist_flexion, wrist_extension; A1–A4; 1000 Hz. Separate rest required.",
+      "scope": "Experimental; trained from MAT; independent BITalino validation pending"
+    },
+    {
+      "id": "db2-linear-svm-4ch",
+      "name": "DB2 · Linear SVM",
+      "path": "pretrained/db2-linear-svm-4ch.json",
+      "source_kind": "dataset",
+      "optional": false,
+      "description": "NinaPro DB2 E1; rest, fist, finger_spread, wrist_flexion, wrist_extension; A1–A4; 1000 Hz. No rest reference required.",
+      "scope": "Experimental; trained from MAT; independent BITalino validation pending"
+    },
+    {
+      "id": "db2-mlp-4ch",
+      "name": "DB2 · MLP",
+      "path": "pretrained/db2-mlp-4ch.json",
+      "source_kind": "dataset",
+      "optional": false,
+      "description": "NinaPro DB2 E1; rest, fist, finger_spread, wrist_flexion, wrist_extension; A1–A4; 1000 Hz. No rest reference required.",
+      "scope": "Experimental; trained from MAT; independent BITalino validation pending"
+    }
+  ]
+}

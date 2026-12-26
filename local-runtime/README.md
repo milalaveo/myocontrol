@@ -1,6 +1,8 @@
 # Local runtime
 
-Python 3.12 child process owned by Electron. Acquisition, two- and four-channel feature extraction/LDA inference, labelled calibration capture, durable SQLite recording chunks, bounded replay and an operator-bound cloud upload outbox live here. See [desktop usage and limitations](../desktop/README.md).
+Python 3.12 child process owned by Electron. Acquisition, four-channel feature extraction and inference, labelled calibration capture, durable SQLite recording chunks, bounded replay and an operator-bound cloud upload outbox live here. See [desktop usage and limitations](../desktop/README.md).
+
+The active protocol has five classes: rest, fist, finger spread, wrist flexion and wrist extension. Use the [DB2 training and evaluation guide](../scripts/DB2_FOUR_CHANNEL.md) for the current model pipeline and [results](../experiments/db2_four_channel/REPORT.md). Legacy two-channel demos are archived test fixtures and are not runtime sources.
 
 Default acquisition: **A1–A4**, 1000 Hz, ten seconds. The signal contract preserves actual channel widths and ordered source mappings. No padding or silent channel transformation is applied.
 

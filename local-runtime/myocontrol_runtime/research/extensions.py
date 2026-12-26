@@ -44,7 +44,13 @@ def import_package(service, path):
     source = Path(path)
     if not source.is_file() or source.stat().st_size > 8_000_000:
         raise ValueError("Choose a source package JSON of at most 8 MB")
-    package = json.loads(source.read_bytes())
+    return register_package_bytes(service, source.read_bytes())
+
+
+def register_package_bytes(service, payload):
+    if len(payload) > 8_000_000:
+        raise ValueError("Package exceeds 8 MB")
+    package = json.loads(payload)
     if not isinstance(package, dict) or package.get("format") not in {
         PACKAGE_FORMAT,
         "myocontrol-demo-source-v1",
@@ -109,6 +115,25 @@ def import_package(service, path):
         "source_train"
     }:
         raise ValueError("Source fitting must use source-training data only")
+    artifact = model["artifact"]
+    material = (
+        all(c.get("source_statistics") for c in artifact["components"].values())
+        if artifact.get("variant")
+        in {"rest-gated-lda-4ch-v1", "rest-gated-lda-4ch-v2-5class"}
+        else bool(
+            artifact.get("source_statistics")
+            or artifact.get("source_pool")
+            or artifact.get("replay_pool")
+        )
+    )
+    if not material:
+        raise ValueError(
+            "A source package requires validated adaptation statistics or pools"
+        )
+    if len({m["recording_id"] for m in source_members}) != len(source_members):
+        raise ValueError("Source membership contains duplicate recording IDs")
+    if service is None:
+        return model
     for collection, item in (("datasets", dataset), ("runs", run), ("models", model)):
         try:
             existing = service.registry.get(collection, item["id"])

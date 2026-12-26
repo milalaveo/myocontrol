@@ -1,0 +1,89 @@
+{
+  "hardware_test": false,
+  "window_accumulation_ms": 200,
+  "results": {
+    "H": {
+      "windows": 240,
+      "missed_windows": 0,
+      "median_processing_ms": 0.12725,
+      "p95_processing_ms": 0.17532499999999993,
+      "package_sha256": "3ebadf404742971e13da82022a7308ee650f7cf1df2c52a092d980ddf2ad6a91",
+      "offline_stream_replay_equal": true,
+      "reimport_idempotent": true
+    },
+    "G": {
+      "windows": 240,
+      "missed_windows": 0,
+      "median_processing_ms": 0.07155,
+      "p95_processing_ms": 0.11580999999999995,
+      "package_sha256": "a6c7da3bc3ab1641e6b602b0e2160f9e3c8ca7f58ed01e29e9cf27036468d01f",
+      "offline_stream_replay_equal": true,
+      "reimport_idempotent": true
+    },
+    "C": {
+      "windows": 240,
+      "missed_windows": 0,
+      "median_processing_ms": 0.38205,
+      "p95_processing_ms": 0.6722149999999998,
+      "package_sha256": "e2782273cf6a38458a1d3a5b777f9146cfb4696f94477eaef15684d1bfe2371c",
+      "offline_stream_replay_equal": true,
+      "reimport_idempotent": true
+    },
+    "svm": {
+      "windows": 240,
+      "missed_windows": 0,
+      "median_processing_ms": 0.13224999999999998,
+      "p95_processing_ms": 0.24837499999999987,
+      "package_sha256": "c6fa22d50f8a9aee162bf32272172a4eb26496c8bc7f372aa2f00a1b780184ae",
+      "offline_stream_replay_equal": true,
+      "reimport_idempotent": true
+    },
+    "mlp": {
+      "windows": 240,
+      "missed_windows": 0,
+      "median_processing_ms": 0.13540000000000002,
+      "p95_processing_ms": 0.254965,
+      "package_sha256": "79929500a470f064f01edfc84d8212a06df4a4315e1545b9223f57594852c3e3",
+      "offline_stream_replay_equal": true,
+      "reimport_idempotent": true
+    }
+  },
+  "unlabelled_signal": {
+    "samples": 20000,
+    "channels": 4,
+    "accuracy": null,
+    "used_for_training": false,
+    "used_as_rest": false,
+    "H": {
+      "windows": 199,
+      "class_counts": {
+        "rest": 0,
+        "fist": 94,
+        "finger_spread": 15,
+        "wrist_flexion": 11,
+        "wrist_extension": 79
+      }
+    },
+    "svm": {
+      "windows": 199,
+      "class_counts": {
+        "rest": 0,
+        "fist": 50,
+        "finger_spread": 7,
+        "wrist_flexion": 52,
+        "wrist_extension": 90
+      }
+    },
+    "mlp": {
+      "windows": 199,
+      "class_counts": {
+        "rest": 4,
+        "fist": 25,
+        "finger_spread": 54,
+        "wrist_flexion": 93,
+        "wrist_extension": 23
+      }
+    }
+  },
+  "registered_models": 5
+}

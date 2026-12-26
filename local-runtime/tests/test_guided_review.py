@@ -73,6 +73,23 @@ class GuidedReviewTests(unittest.TestCase):
             review_each_repetition=True,
         )
 
+    def test_test_only_session_has_no_calibration_or_training(self):
+        self.engine.start_guided_calibration(
+            "fixture", "review-participant", test_only=True,
+            test_repetitions=2, duration_seconds=6, rest_seconds=0,
+            prepare_seconds=0, review_each_repetition=False,
+        )
+        self.engine.guided.thread.join(20)
+        session = self.engine.guided.status()
+        self.assertEqual(session["status"], "completed", session["message"])
+        self.assertEqual(session["total_steps"], 10)
+        self.assertEqual(session["calibration_recording_ids"], [])
+        dataset = self.engine.research.registry.get("datasets", session["dataset_id"])
+        self.assertEqual(len(dataset["members"]), 10)
+        self.assertTrue(all(m["role"] == "test" for m in dataset["members"]))
+        self.assertEqual(self.engine.research.registry.list("models"), [])
+        self.assertEqual(self.engine.research.registry.list("runs"), [])
+
     def pending(self, previous=None):
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
@@ -112,8 +129,8 @@ class GuidedReviewTests(unittest.TestCase):
             self.engine.review_guided_repetition(pending, "accept")
             current = self.pending(pending)
         self.assertEqual(current["status"], "completed", current["message"])
-        self.assertEqual(len(current["attempt_recording_ids"]), 7)
-        self.assertEqual(len(current["recording_ids"]), 6)
+        self.assertEqual(len(current["attempt_recording_ids"]), 11)
+        self.assertEqual(len(current["recording_ids"]), 10)
         self.assertEqual(current["rejected_recording_ids"], [rejected])
         dataset = self.engine.research.registry.get("datasets", current["dataset_id"])
         self.assertNotIn(rejected, dataset["recording_ids"])

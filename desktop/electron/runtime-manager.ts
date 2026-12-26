@@ -38,7 +38,8 @@ export class RuntimeManager extends EventEmitter {
       '--pretrained-dir',
       app.isPackaged
         ? path.join(process.resourcesPath, 'pretrained')
-        : path.join(root, 'desktop', 'build', 'pretrained'),
+        : (process.env.MYOCONTROL_E2E === '1' && process.env.MYOCONTROL_E2E_PRETRAINED_DIR) ||
+            path.join(root, 'desktop', 'build', 'pretrained'),
     )
     const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1' }
     delete env.PYTHONPATH

@@ -3,7 +3,7 @@ import { Button, Form, Pagination, Select, SelectItem, TextInput, Tile } from '@
 import { gestureName } from '../research'
 import type { Recording } from '../types'
 
-const classes = ['rest', 'fist', 'finger_spread']
+const classes = ['rest', 'fist', 'finger_spread', 'wrist_flexion', 'wrist_extension']
 type Role = 'excluded' | 'calibration' | 'test'
 type Props = {
   recordings: Recording[]
@@ -214,8 +214,8 @@ export default function DatasetBuilder({ recordings, disabled, onCreate, onClose
         </Form>
       ) : (
         <p className="empty">
-          No compatible labelled recordings yet. Collect rest, fist and finger-spread repetitions
-          under Personalisation, or prepare the demo dataset.
+          No compatible labelled recordings yet. Collect rest, fist, finger-spread, wrist-flexion
+          and wrist-extension repetitions under Personalisation, or prepare the demo dataset.
         </p>
       )}
     </Tile>

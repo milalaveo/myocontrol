@@ -1,0 +1,11 @@
+﻿file,subject,exercise,bytes,SHA256,emg_rows,emg_channels,sample_rate_hz,reps_label_5,reps_label_6,mirror_version,source_url
+S1_E1_A1.mat,1,1,151484686,90279d7c3dea96b2ed44c8e94759559015743e16bd8c1aa8d2c3ed8fb1553dc5,1808331,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s1%2FDB2_s1%2FS1_E1_A1.mat
+S2_E1_A1.mat,2,1,171951508,ab570b515eae2c64c19456754624278716ef2fc6e86bd256fe25b7a4b78ac176,1803711,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s2%2FDB2_s2%2FS2_E1_A1.mat
+S3_E1_A1.mat,3,1,152908479,272956087b62ec46970618abe0e8d8a4b00b28afc565bb87032b566d031fd375,1795150,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s3%2FDB2_s3%2FS3_E1_A1.mat
+S4_E1_A1.mat,4,1,166939745,3ca23fb18d49a9ea233b541d7f4e122811ec3c72e731350185ac6a77c93d003f,1797647,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s4%2FDB2_s4%2FS4_E1_A1.mat
+S5_E1_A1.mat,5,1,162539647,d3f17db3accbba0a77418793a67c5635f8bf56e00e948bf5efb01e6b588a6eba,1801513,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s5%2FDB2_s5%2FS5_E1_A1.mat
+S6_E1_A1.mat,6,1,155774070,817c6332002009ead1efa70d242f41938a74b69c3f5f0620b17c8fd8e92f459f,1797578,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s6%2FDB2_s6%2FS6_E1_A1.mat
+S7_E1_A1.mat,7,1,140690483,8f794f712f1f23888cd8f04b59ebe536fa1d353e68138fe6abcc0a80c13d6caf,1796292,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s7%2FDB2_s7%2FS7_E1_A1.mat
+S8_E1_A1.mat,8,1,163253192,ac599f172239f9a24b5cc1fc5a47f18337149c58cb38f70efe207a1e37643c69,1803766,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s8%2FDB2_s8%2FS8_E1_A1.mat
+S9_E1_A1.mat,9,1,151589439,2447ba3f0202ef56344f53c6459f77e16fcf0f57495841d17546993c6a473e21,1801456,12,2000,6,6,2,https://api.kaggle.com/v1/datasets/download/quddusikashaf/ninapro-db2/DB2_s9%2FDB2_s9%2FS9_E1_A1.mat
+S10_E1_A1.mat,10,1,174161926,fa83c3e9f63bf55968a4a703b21a941415a462fbc3c94fe11010b449122e10bd,1805836,12,2000,6,6,1,https://api.kaggle.com/v1/datasets/download/hoixding/ninapro-db2-upperpart/DB2_s10%2FDB2_s10%2FS10_E1_A1.mat

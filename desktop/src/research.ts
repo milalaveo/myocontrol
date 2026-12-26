@@ -3,6 +3,7 @@ export type ResearchFamily = 'lda' | 'svm' | 'mlp'
 export type ResearchPage = 'Experiments' | 'Models' | 'Results'
 
 export type Dataset = {
+  test_only?: boolean
   id: string
   name: string
   source_kind: string
@@ -53,6 +54,15 @@ export function isTargetDataset(snapshot: DatasetSnapshot): snapshot is Dataset 
   )
 }
 
+export function isEvaluationDataset(snapshot: DatasetSnapshot): snapshot is Dataset {
+  return (
+    isTargetDataset(snapshot) ||
+    (snapshot.test_only === true &&
+      snapshot.calibration_repetitions === 0 &&
+      isTargetDataset({ ...snapshot, calibration_repetitions: 1 }))
+  )
+}
+
 export type ResearchRun = {
   id: string
   name: string
@@ -72,6 +82,7 @@ export type ResearchRun = {
 }
 
 export type ResearchModel = {
+  artifact?: { components?: unknown; feature_config?: { version?: string } }
   id: string
   name: string
   created_at?: string

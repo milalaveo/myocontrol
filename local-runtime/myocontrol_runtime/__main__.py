@@ -51,6 +51,8 @@ def main():
             "export_recording": engine.store.export,
             "load_model": engine.load_model,
             "list_pretrained_models": engine.list_pretrained_models,
+            "use_rest_reference": engine.use_rest_reference,
+            "clear_rest_reference": engine.clear_rest_reference,
             "use_pretrained_model": engine.use_pretrained_model,
             "clear_model": engine.clear_model,
             "train_personal_model": engine.train_personal_model,

@@ -16,7 +16,7 @@ from myocontrol_runtime.storage.store import Store
 
 META = {
     "sample_rate_hz": 1000.0,
-    "channel_map": [0, 1],
+    "channel_map": [0, 1, 2, 3],
     "source_kind": "device",
     "source_name": "BITalino",
     "source_version": "bitalino-python-1.2.6",
@@ -70,7 +70,7 @@ class DraftTests(unittest.TestCase):
                 {
                     "family": "lda",
                     "classes": ["rest", "fist"],
-                    "coefficients": [[0.0] * 10],
+                    "coefficients": [[0.0] * 20],
                     "intercepts": [1.0],
                     "feature_config": feature_contract(META),
                 }
@@ -90,7 +90,7 @@ class DraftTests(unittest.TestCase):
         engine = self.engine()
         self.model(engine)
         state = engine.start_capture(
-            "mock", "participant", channels=[0, 1], duration_seconds=10
+            "mock", "participant", channels=[0, 1, 2, 3], duration_seconds=10
         )
         identifier = state["recording_id"]
         self.wait(lambda: engine.store.get(identifier)["sample_count"] >= 300)
@@ -116,7 +116,7 @@ class DraftTests(unittest.TestCase):
     def test_duration_completion_still_waits_for_save_and_keeps_completed_status(self):
         engine = self.engine()
         state = engine.start_capture(
-            "mock", "participant", channels=[0, 1], duration_seconds=1
+            "mock", "participant", channels=[0, 1, 2, 3], duration_seconds=1
         )
         engine.thread.join(2)
         self.assertFalse(engine.thread.is_alive())
@@ -191,7 +191,9 @@ class DraftTests(unittest.TestCase):
     ):
         engine = self.engine()
         self.model(engine)
-        state = engine.start_live_recognition("mock", "participant", channels=[0, 1])
+        state = engine.start_live_recognition(
+            "mock", "participant", channels=[0, 1, 2, 3]
+        )
         self.assertEqual(state["mode"], "live")
         self.assertIsNone(state["recording_id"])
         self.wait(lambda: engine.status()["sample_count"] >= 500)
@@ -211,7 +213,7 @@ class DraftTests(unittest.TestCase):
     ):
         engine = self.engine()
         self.model(engine)
-        engine.start_live_recognition("mock", "participant", channels=[0, 1])
+        engine.start_live_recognition("mock", "participant", channels=[0, 1, 2, 3])
         self.wait(lambda: engine.status()["sample_count"] >= 300)
         first = engine.start_live_recording()["recording_id"]
         with self.assertRaisesRegex(ValueError, "Stop"):
@@ -251,7 +253,7 @@ class DraftTests(unittest.TestCase):
     ):
         engine = self.engine()
         with self.assertRaisesRegex(ValueError, "compatible selected model"):
-            engine.start_live_recognition("mock", "participant", channels=[0, 1])
+            engine.start_live_recognition("mock", "participant", channels=[0, 1, 2, 3])
         self.assertEqual(engine.list_recording_drafts()["items"], [])
 
         class FailingSource(TickSource):
@@ -259,7 +261,7 @@ class DraftTests(unittest.TestCase):
                 raise OSError("mock connection failure")
 
         engine.source_factory = FailingSource
-        engine.start_capture("mock", "participant", channels=[0, 1])
+        engine.start_capture("mock", "participant", channels=[0, 1, 2, 3])
         engine.thread.join(2)
         row = engine.list_recording_drafts()["items"][0]
         self.assertEqual(row["status"], "failed")

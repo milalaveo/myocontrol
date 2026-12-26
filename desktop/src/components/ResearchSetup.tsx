@@ -38,7 +38,12 @@ export function compatibleModel(model: ResearchModel, dataset: Dataset) {
     contract.channels === dataset.channels &&
     contract.sample_rate_hz === dataset.sample_rate_hz &&
     canonical(model.classes) === canonical(dataset.classes) &&
-    (!dataset.feature_contract || canonical(contract) === canonical(dataset.feature_contract))
+    (!dataset.feature_contract ||
+      canonical(contract) === canonical(dataset.feature_contract) ||
+      (['time-domain-4ch-dc-common-rms-v1', 'relative-log-rms-4ch-v1'].includes(
+        String(contract.version),
+      ) &&
+        canonical(contract.channel_map) === canonical(dataset.feature_contract.channel_map)))
   )
 }
 
@@ -58,7 +63,9 @@ export default function ResearchSetup({
   const [datasetId, setDatasetId] = useState(initialDatasetId)
   const [family, setFamily] = useState<ResearchFamily>('lda')
   const [condition, setCondition] = useState<ResearchCondition>('target_only')
-  const [mode, setMode] = useState('train')
+  const [mode, setMode] = useState(
+    library.datasets.find((d) => d.id === initialDatasetId)?.test_only ? 'evaluate' : 'train',
+  )
   const [sourceIds, setSourceIds] = useState<Partial<Record<ResearchFamily, string>>>({})
   const [modelId, setModelId] = useState('')
   const [budget, setBudget] = useState('1')
@@ -178,6 +185,8 @@ export default function ResearchSetup({
           value={dataset.id}
           onChange={(event) => {
             setDatasetId(event.target.value)
+            if (library.datasets.find((d) => d.id === event.target.value)?.test_only)
+              setMode('evaluate')
             setCondition('target_only')
             setBudget('1')
             setSourceIds({})
@@ -200,7 +209,7 @@ export default function ResearchSetup({
           onChange={(event) => setMode(event.target.value)}
           disabled={disabled}
         >
-          <SelectItem value="train" text="Train or adapt a model" />
+          <SelectItem value="train" text="Train or adapt a model" disabled={dataset.test_only} />
           <SelectItem value="evaluate" text="Evaluate a saved model on the frozen test" />
         </Select>
         {mode === 'evaluate' ? (

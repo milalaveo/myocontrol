@@ -21,11 +21,11 @@ def publication_fixture():
         identifier() for _ in range(5)
     ]
     contract = {
-        "version": "time-domain-2ch-dc-v1",
-        "channels": 2,
-        "channel_map": [0, 1],
+        "version": "time-domain-4ch-dc-v1",
+        "channels": 4,
+        "channel_map": [0, 1, 2, 3],
         "sample_rate_hz": 1000,
-        "units": "arbitrary",
+        "units": "dataset-native",
         "window_ms": 200,
         "step_ms": 100,
     }
@@ -95,7 +95,7 @@ def publication_fixture():
     artifact = {
         "family": "lda",
         "classes": ["rest", "fist"],
-        "coefficients": [[0.0] * 10, [0.1] * 10],
+        "coefficients": [[0.0] * 20, [0.1] * 20],
         "intercepts": [0.0, 0.0],
         "feature_config": contract,
         "training": {

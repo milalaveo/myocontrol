@@ -4,15 +4,17 @@ import numpy as np
 
 from ..processing.features import CENTERED_PREPROCESSING, FEATURES, extract_features
 
-CLASSES = ["rest", "fist", "finger_spread"]
+from ..gestures import CLASSES
+
 SOFTWARE_VERSION = "myocontrol-research-v1"
 TRIM_SECONDS = 0.5
 
 
 def feature_contract(metadata):
     channels = len(metadata["channel_map"])
-    if channels not in {2, 4} or metadata["sample_rate_hz"] != 1000:
-        raise ValueError("Research LDA requires 2 or 4 measured channels at 1000 Hz")
+    from ..four_channel import require_four_channel
+
+    require_four_channel(metadata)
     return {
         "version": f"time-domain-{channels}ch-dc-v1",
         "channels": channels,
@@ -52,7 +54,9 @@ def windows(samples, config):
     return np.asarray(
         [
             extract_features(
-                values[start : start + size], config["channels"], CENTERED_PREPROCESSING
+                values[start : start + size],
+                config["channels"],
+                config.get("preprocessing", CENTERED_PREPROCESSING),
             )
             for start in range(trim, len(values) - trim - size + 1, step)
         ]

@@ -69,8 +69,10 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(items[0]["original_start_sample"], 200)
         self.assertEqual(items[0]["original_end_sample"], 202)
 
-    def test_two_channel_roundtrip_and_foreign_owner_isolation(self):
-        body = {**self.body, "channel_map": [2, 5], "samples": [[1.5, 2.5], [3.5, 4.5]]}
+    def test_four_channel_roundtrip_and_foreign_owner_isolation(self):
+        invalid = {**self.body, "channel_map": [2, 5], "samples": [[1.5, 2.5], [3.5, 4.5]]}
+        self.assertEqual(self.publish(invalid).status_code, 422)
+        body = {**self.body, "channel_map": [0, 1, 2, 3], "samples": [[1.5, 2.5, 3.5, 4.5], [2.5, 3.5, 4.5, 5.5]]}
         result = self.publish(body)
         self.assertEqual(result.status_code, 201, result.text)
         identifier = result.json()["recording_id"]
@@ -79,7 +81,7 @@ class PublicationTests(unittest.TestCase):
         )
         self.assertEqual(signal.status_code, 200, signal.text)
         self.assertEqual(signal.json()["samples"], body["samples"])
-        self.assertEqual(signal.json()["channel_map"], [2, 5])
+        self.assertEqual(signal.json()["channel_map"], [0, 1, 2, 3])
         foreign = {**self.headers, "X-Operator-ID": str(uuid.uuid4())}
         self.assertEqual(
             self.client.get("/v1/client-recordings", headers=foreign).json()["items"],
@@ -285,7 +287,7 @@ class PublicationTests(unittest.TestCase):
             {"original_start_sample": 1},
             {"original_start_sample": 2, "original_sample_count": 5},
             {"original_start_sample": 2, "participant_key": "different"},
-            {"original_start_sample": 2, "units": "different"},
+            {"original_start_sample": 2, "units": "ADC counts"},
         ):
             candidate = {**body, "local_recording_id": str(uuid.uuid4()), **changes}
             response = self.publish(candidate)
